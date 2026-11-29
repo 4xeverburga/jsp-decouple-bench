@@ -91,6 +91,21 @@ What is done, what is next, and what is parked. Decisions of record live in
      study (`ADD_EXISTING_SUBJECT`), and `addWithEvent` from the list's
      overlay, which needs an event definition. Each is a new case,
      arranged through those pages or by a per-case seed.
+     Version 6 adds all of those, 22 seeded cases: slice lines 50% → 87%,
+     branches 33% → 53% by the lower bound (`ListStudySubjectsServlet`
+     44% → 50%). Each seed writes the rows the app's own page would:
+     `study_parameter_value` as Update Study does, a site with its
+     parameters and the admin's role there as Create Site does, a second
+     study with one subject, a group class, an event definition. The
+     overlay flows wait out blockUI's fade-in before they type and before
+     they snapshot: mid-fade its opacity differs run to run, and 20 ms
+     after opening it focuses the first input, which sent a date typed
+     into another field to the label. Omitted: `location == null &&
+     location.length() == 0`, never true (`fp.getString` never returns
+     null); an existing subject whose stored birth date is year-only,
+     which reaches only a `ParseException`. Still open and reachable:
+     `collectDob` = 3 (not collected). The rest of the 87 branches the
+     lower bound leaves are to be read per line before more cases.
    - **`exam-flow`** — done in version 5: slice lines 90% → 100%,
      branches 2/4 → 3/4 by the lower bound, 4/4 across cases: the
      `process != period` refusal is taken by the early exam, its other
@@ -171,7 +186,7 @@ What is done, what is next, and what is parked. Decisions of record live in
      stack is ready and before the first snapshot; the golden pins its
      `seed_sha256`. Users: `admin-course-flow` v6, `admin-student-flow`
      v6, `select-course-flow` v6, `ask-flow` v6, `answer-flow` v8,
-     `vote-flow` v6. A seed
+     `vote-flow` v6, `subject-flow` v6. A seed
      may also update a row the app made, when a real user reaches that
      state without help (a moderator idle for a week, or downvoted below
      zero), or insert rows other users would have made (four downvotes
