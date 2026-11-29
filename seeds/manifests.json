@@ -244,7 +244,7 @@
   },
   {
     "task_type": "decouple_slice",
-    "version": 5,
+    "version": 6,
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
@@ -271,13 +271,15 @@
         "vote-flow__downvote-removal-restores-count",
         "vote-flow__upvote-increments-count",
         "vote-flow__upvote-removal-restores-count",
-        "vote-flow__upvote-then-downvote-switches"
+        "vote-flow__upvote-then-downvote-switches",
+        "vote-flow__fifth-downvote-hides-question"
       ],
       "routes": [
         "/sign-up",
         "/ask",
         "/login",
         "/logout",
+        "/",
         "/{question.id}-{sluggedTitle}",
         "/question/{question.id}/voto/negativo",
         "/question/{question.id}/voto/positivo",
@@ -322,6 +324,12 @@
             "request": "SERVER POST /Question/{n}/voto/positivo -> 200",
             "move": "all"
           },
+          {
+            "request": "SERVER POST /Question/{n}/voto/negativo -> 200",
+            "move": "all"
+          }
+        ],
+        "vote-flow__fifth-downvote-hides-question": [
           {
             "request": "SERVER POST /Question/{n}/voto/negativo -> 200",
             "move": "all"

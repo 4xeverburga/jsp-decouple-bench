@@ -53,9 +53,14 @@ What is done, what is next, and what is parked. Decisions of record live in
      controller's two `catch → 409` blocks and the karma gate's 403,
      which `links-behaviour.js` refuses before any request leaves the
      page (author's own question, karma below `permission.rule.vote_*`).
-     Left for the per-case seed: a fifth downvote, which hides the
-     question (`VotingMachine.register`, count ≤ -5) and needs five
-     voters with the karma for it.
+     Version 6 adds the fifth downvote, from a seed: a question four
+     users with `vote_down` karma already put at -4, which the
+     moderator's downvote, through the widget, takes to -5. The question
+     goes invisible (`VotingMachine.register`), a logged-out visitor gets
+     404 and `/` no longer lists it, and the four earlier voters get
+     their 2 karma back. Controller coverage does not move: the rule
+     lives in `VotingMachine`, below what the instrument measures.
+     No-op parity green.
    - **`answer-flow`** — done in version 7: `AnswerController` slice
      lines 95%, branches 4/6 by the report's per-line lower bound, 5/6
      in fact (`watching` is false in one case and true in the others).
@@ -70,8 +75,9 @@ What is done, what is next, and what is parked. Decisions of record live in
      answering (`hasKarma()` false: the answer is saved, no karma is
      added), and lists two ask-flow cases for `showQuestion`, the
      removed question and the upvote banner, so every slice branch is
-     driven. No-op parity green; the coverage report is still to be
-     re-run and committed.
+     driven: re-measured, `AnswerController` 6/6 and `showQuestion` 4/4
+     across cases (the report's lower bound reads 4/6 and 4/4). No-op
+     parity green.
    - **`subject-flow`** — version 5: `AddNewSubjectServlet` slice lines
      37% → 50%, branches 28% → 33% (lower bound). New cases: a duplicate
      person ID, a duplicate study subject ID, every field invalid in one
@@ -96,7 +102,8 @@ What is done, what is next, and what is parked. Decisions of record live in
      already selected: slice lines 89% → 93%, branches 3/6 by the lower
      bound, 5/6 across cases. Version 6 adds a seeded course priced 0:
      enrolment is written, the student row is not, so all six branches
-     are driven across cases. A mutant of that `if` is equivalent by side
+     are driven across cases (re-measured: the report reads 3/6, the
+     per-case XML 6/6). A mutant of that `if` is equivalent by side
      effects (writing an unchanged balance leaves the same row), so this
      case adds coverage, not kill power, on that line.
    - **`teacher-mark-flow`** — done in version 5: grading a student who
@@ -145,9 +152,12 @@ What is done, what is next, and what is parked. Decisions of record live in
      seven teacher handlers, nine cases: add, a taken name refused, edit,
      edit of a teacher removed in another tab (not found), remove, remove
      refused while the teacher has courses, search, the single-page pager
-     and a seeded second page. All nine captured; the no-op score
-     (determinism), the coverage report and a sensitivity check are still
-     to run before it is used for a solve. Next candidates from the same
+     and a seeded second page. Handlers 7/7, slice lines 100%, branches
+     7/10 by the lower bound, 10/10 across cases. No-op parity green on
+     all nine. Sensitivity: dropping `teacherService.save` in
+     `addTeacher` fails only `add-teacher-creates-user`, and
+     `findByPaging(1)` in `showTeacher` fails only
+     `second-page-lists-the-rest`. Ready for a solve. Next candidates from the same
      controller: course edit/remove/search, student edit/search, as new
      manifests so the scored ones stay comparable.
 
@@ -160,11 +170,13 @@ What is done, what is next, and what is parked. Decisions of record live in
      loaded by `observe.arrange` on that case's stack only, after the
      stack is ready and before the first snapshot; the golden pins its
      `seed_sha256`. Users: `admin-course-flow` v6, `admin-student-flow`
-     v6, `select-course-flow` v6, `ask-flow` v6, `answer-flow` v8. A seed
+     v6, `select-course-flow` v6, `ask-flow` v6, `answer-flow` v8,
+     `vote-flow` v6. A seed
      may also update a row the app made, when a real user reaches that
      state without help (a moderator idle for a week, or downvoted below
-     zero). mamute's first-boot moderator is `Users.id` 1001, not 1. Still
-     to write: `vote-flow`'s auto-removal;
+     zero), or insert rows other users would have made (four downvotes
+     on a question). mamute's first-boot moderator is `Users.id` 1001,
+     not 1;
    - omitted branches in `scope.covers`, keyed by the pin's source line,
      so the report reads covered / omitted / GAP per slice branch rather
      than a percentage;
