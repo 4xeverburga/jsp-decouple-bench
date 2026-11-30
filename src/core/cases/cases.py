@@ -14,7 +14,7 @@ from uuid import uuid4
 
 import settings
 
-from .artifacts import normalize
+from .artifacts import normalize, reduce
 
 
 def load(path: Path, name: str):
@@ -142,6 +142,6 @@ def compare(slug: str, case: str, actual: dict, shot: str | None) -> dict:
     stays staged under out/evidence, because "the count differs" is not
     evidence.
     """
-    expect = golden(slug, case)["artifacts"]
+    expect = reduce(golden(slug, case)["artifacts"])
     differing = [key for key in expect if actual.get(key) != expect[key]]
     return {"differing": differing, "screenshot": shot}
