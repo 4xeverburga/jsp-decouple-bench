@@ -19,6 +19,7 @@ ruff, and `specs/behavior.md` shows the two commands by hand.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -47,6 +48,16 @@ def _tool(name: str) -> list[str]:
     """A console script this venv provides, or uv as the fallback."""
     found = shutil.which(name)
     return [found] if found else ["uv", "run", name]
+
+
+def _selection_args(scorers: list[str], cases: list[str]) -> list[str]:
+    """What a score grades, as task arguments: YAML, so a JSON list."""
+    return [
+        "-T",
+        f"scorers={json.dumps(scorers)}",
+        "-T",
+        f"cases={json.dumps(cases)}",
+    ]
 
 
 def _eval(
@@ -175,6 +186,7 @@ def solve(manifest_id: int, profile: str, run: str, logs: str) -> None:
                 f"run={run}",
                 "-T",
                 f"profile={profile}",
+                *_selection_args(chosen["scorers"], chosen["scope"]["cases"]),
             ],
             logs,
             {
@@ -237,12 +249,21 @@ def _discard(path: Path) -> None:
         print(f"warning: {path} not fully removed: {error}", file=sys.stderr)
 
 
-def score(manifest_id: int, run: str, score_profile: str, logs: str) -> None:
+def score(
+    manifest_id: int,
+    run: str,
+    score_profile: str,
+    logs: str,
+    scorers: list[str],
+    cases: list[str],
+) -> None:
     """Grade a run on its tree, cut again from the sample repo.
 
     The score profile names the judge `trace_similarity` asks; its
-    credentials come from `bench.env`, like a solve profile's. The task labels
-    the log with the solve profile from the run's record.
+    credentials come from `bench.env`, like a solve profile's, and are read
+    only when that scorer is among those graded. `scorers` and `cases` take
+    names from the manifest's own lists; none given means all of them. The
+    task labels the log with the solve profile from the run's record.
     """
     judge = settings.score_profile(score_profile)
     if not solves.location(run).is_dir():
@@ -255,17 +276,33 @@ def score(manifest_id: int, run: str, score_profile: str, logs: str) -> None:
             f"run {run} predates run profiles: its record names no profile, "
             f"so its score cannot be labelled with one; solve it again"
         )
-    chosen = load_manifest(manifest_id)
+    chosen, wanted_cases = _chosen_cases(manifest_id, cases)
     _match(run, record, manifest_id, chosen)
+    wanted_scorers = _chosen_scorers(chosen, scorers)
     slug = chosen["sample"]
     env_dir = sample_env(slug)
     credentials = dotenv_values(env_dir / ".env")
+    judge_env = (
+        settings.credentials(judge)
+        if "trace_similarity" in wanted_scorers
+        else {}
+    )
     try:
         tree = solves.rebuild(run, Path(settings.checkout()))
     except RuntimeError as error:
         raise SystemExit(str(error)) from error
     try:
-        _grade(manifest_id, run, score_profile, logs, judge, credentials, tree)
+        _grade(
+            manifest_id,
+            run,
+            score_profile,
+            logs,
+            wanted_scorers,
+            wanted_cases,
+            judge_env,
+            credentials,
+            tree,
+        )
     finally:
         _discard(tree.parent)
 
@@ -295,7 +332,9 @@ def _grade(
     run: str,
     score_profile: str,
     logs: str,
-    judge: dict,
+    scorers: list[str],
+    cases: list[str],
+    judge_env: dict,
     credentials: dict,
     tree: Path,
 ) -> None:
@@ -310,6 +349,7 @@ def _grade(
             f"run={run}",
             "-T",
             f"profile={score_profile}",
+            *_selection_args(scorers, cases),
             # Cases replay side by side: each stack picks its own port,
             # and `stack.running` bounds how many are up on the host.
             "--max-samples",
@@ -318,7 +358,7 @@ def _grade(
         logs,
         {
             **{k: v for k, v in credentials.items() if v is not None},
-            **settings.credentials(judge),
+            **judge_env,
             "BENCH_CHECKOUT": str(tree),
         },
         settings.SCORE_MODEL,
@@ -359,6 +399,18 @@ def _chosen_cases(manifest_id: int, cases: list[str]) -> tuple[dict, list]:
     if unknown:
         raise SystemExit(f"manifest {manifest_id} has no case(s): {unknown}")
     return chosen, wanted
+
+
+def _chosen_scorers(chosen: dict, scorers: list[str]) -> list[str]:
+    """The manifest's scorers named here, in the manifest's own order."""
+    wanted = scorers or list(chosen["scorers"])
+    unknown = sorted(set(wanted) - set(chosen["scorers"]))
+    if unknown:
+        raise SystemExit(
+            f"manifest {chosen['name']} has no scorer(s): {unknown}; "
+            f"it grades {chosen['scorers']}"
+        )
+    return [name for name in chosen["scorers"] if name in wanted]
 
 
 def capture(manifest_id: int, cases: list[str]) -> None:
@@ -406,7 +458,14 @@ def _task(args: argparse.Namespace) -> None:
 
 
 def _score_verb(args: argparse.Namespace) -> None:
-    score(args.manifest, args.run, args.score_profile, args.logs)
+    score(
+        args.manifest,
+        args.run,
+        args.score_profile,
+        args.logs,
+        args.scorer,
+        args.case,
+    )
 
 
 def _manifests(_args: argparse.Namespace) -> None:
@@ -449,6 +508,21 @@ def _parser() -> argparse.ArgumentParser:
         "--score-profile",
         required=True,
         help="who judges it: a score_profiles entry of tasks-config.yaml",
+    )
+    graded.add_argument(
+        "--scorer",
+        action="append",
+        default=[],
+        help=(
+            "grade with this scorer only; repeatable, default is every "
+            "scorer of the manifest. A partial score is labelled in its log"
+        ),
+    )
+    graded.add_argument(
+        "--case",
+        action="append",
+        default=[],
+        help="case id; repeatable, default is every case of the manifest",
     )
     graded.add_argument(
         "--logs", default=str(settings.LOGS), help="Inspect log dir"

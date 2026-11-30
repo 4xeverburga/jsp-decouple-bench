@@ -146,6 +146,13 @@ played once, so two gates never grade two different runs of the app. A
 missing trace leaves parity's verdict alone and makes `trace_similarity`
 an error.
 
+`score --scorer <name>` (repeatable) and `--case <id>` (repeatable) grade
+part of the manifest: a scorer is named from the manifest's own list, a case
+from its scope. The log's metadata carries `scorers` and `cases`, so a
+partial score says what it graded. `--scorer functional_parity` needs no
+judge: the judge's credentials are read, and its model called, only when
+`trace_similarity` is among those graded.
+
 Samples run side by side (`--max-samples SCORE_MAX_SAMPLES`): every stack is
 its own compose project on a free host port it picks itself, retried when
 another process takes it first, and `STACK_MAX_LIVE` slots (`flock`s under

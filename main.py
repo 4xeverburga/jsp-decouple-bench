@@ -19,12 +19,16 @@ cases they are graded on, so one sample per case serves either.
         -T manifest_id=14 -T phase=score -T run=<id> \
         -T profile=judge-claude-opus-5.5-high --model mockllm/model
 
-`profile` is the profile of the phase that runs, so neither phase is handed
-a value it does not read. In a solve it names a `solve_profiles` entry of
-`tasks-config.yaml`: who solves, and the model that answers it. In a score
-it names a `score_profiles` entry: the model that judges the spans. A score
-labels itself with the solve profile from the run's own record, so a
-re-score of last week's tree carries the profile that produced it.
+`profile` is the profile of the phase that runs. In a solve it names a
+`solve_profiles` entry of `tasks-config.yaml`: who solves, and the model that
+answers it. In a score it names a `score_profiles` entry: the model that
+judges the spans. A score labels itself with the solve profile from the
+run's own record, so a re-score of last week's tree carries the profile that
+produced it.
+
+`scorers` and `cases` are what a score grades: names from the manifest's own
+lists, given as YAML (`-T scorers=[functional_parity]`). A solve is handed
+the whole lists and reads neither; it is the same task, with one signature.
 """
 
 import base64
@@ -51,7 +55,7 @@ from src.harness.replay import replayed_case  # noqa: E402
 from src.harness.scorers import parity, trace_similarity  # noqa: E402
 
 
-def _scorers(chosen: dict, score_profile: str) -> list:
+def _scorers(chosen: dict, score_profile: str, scorers: list[str]) -> list:
     builders = {
         "functional_parity": lambda: parity(chosen["sample"]),
         "trace_similarity": lambda: trace_similarity(
@@ -61,7 +65,7 @@ def _scorers(chosen: dict, score_profile: str) -> list:
             settings.score_profile(score_profile),
         ),
     }
-    return [builders[name]() for name in chosen["scorers"]]
+    return [builders[name]() for name in scorers]
 
 
 async def capture_solution(state: TaskState) -> None:
@@ -162,6 +166,8 @@ def _manifest_task(
     phase: str,
     run: str,
     profile: str,
+    scorers: list[str],
+    cases: list[str],
     expected_type: str,
 ) -> Task:
     chosen = load_manifest(manifest_id)
@@ -210,15 +216,19 @@ def _manifest_task(
         record = solves.read(run)
         metadata["solve_profile"] = record["profile"]
         metadata["run"] = run
+        # What this log grades. A score of part of the manifest says so
+        # in its own metadata, so it cannot be read as the whole grade.
+        metadata["scorers"] = scorers
+        metadata["cases"] = cases
         return Task(
-            dataset=samples.for_scoring(manifest_id),
+            dataset=samples.for_scoring(manifest_id, cases),
             # The case is played once, here; every scorer judges that run.
             solver=[
                 replayed_case(
                     chosen["sample"], chosen["bindings"]["db"]["options"]
                 )
             ],
-            scorer=_scorers(chosen, profile),
+            scorer=_scorers(chosen, profile, scorers),
             description=kind["description"],
             metadata=metadata,
             model=solved_by(record["model"]),
@@ -234,6 +244,8 @@ def decouple_slice(
     phase: str,
     run: str,
     profile: str,
+    scorers: list[str],
+    cases: list[str],
 ) -> Task:
     """Run the solve or score phase for a decouple_slice manifest."""
     return _manifest_task(
@@ -241,6 +253,8 @@ def decouple_slice(
         phase,
         run,
         profile,
+        scorers,
+        cases,
         "decouple_slice",
     )
 
@@ -251,6 +265,8 @@ def oneshot_decoupling(
     phase: str,
     run: str,
     profile: str,
+    scorers: list[str],
+    cases: list[str],
 ) -> Task:
     """Run the solve or score phase for an oneshot_decoupling manifest."""
     return _manifest_task(
@@ -258,6 +274,8 @@ def oneshot_decoupling(
         phase,
         run,
         profile,
+        scorers,
+        cases,
         "oneshot_decoupling",
     )
 
@@ -268,6 +286,8 @@ def dummy_file(
     phase: str,
     run: str,
     profile: str,
+    scorers: list[str],
+    cases: list[str],
 ) -> Task:
     """Smoke test only: one new file, no app work.
 
@@ -282,6 +302,8 @@ def dummy_file(
         phase,
         run,
         profile,
+        scorers,
+        cases,
         "dummy_file",
     )
 
@@ -292,6 +314,8 @@ def agent_probe(
     phase: str,
     run: str,
     profile: str,
+    scorers: list[str],
+    cases: list[str],
 ) -> Task:
     """Probe only: read a few files, write one, stop. No app work.
 
@@ -306,6 +330,8 @@ def agent_probe(
         phase,
         run,
         profile,
+        scorers,
+        cases,
         "agent_probe",
     )
 
