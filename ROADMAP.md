@@ -5,15 +5,11 @@ What is done, what is next, and what is parked. Decisions of record live in
 
 ## Next
 
-1. **Raise the power of the slice cases.** `main.py coverage` measured
-   all twelve `decouple_slice` manifests against their slice
-   (`out/coverage/<manifest>/report.md`, `src/controls/`). Every
-   slice handler is driven except two, and slice lines sit above 85%
-   almost everywhere, but slice branches stop at 25–60%: the cases walk
-   the happy path, and the refusals and validation errors that guard each
-   write never run. An agent can break any of them and still pass.
-   A refusal case is cheap to grade: parity already sees an empty row
-   delta and the message on the page.
+1. **Raise the power of the slice cases.** The coverage bar is met on
+   every `decouple_slice` manifest: each slice handler is driven, and
+   each slice branch is driven or omitted with its reason (reports in
+   `samples/<sample>/coverage/`). What is left is the cases' power,
+   measured by mutation, and the instrument's blind spots.
 
    These targets grade the cases, never an agent: they read the pin's
    code, out of band, while a solve is judged only on its side effects.
@@ -27,181 +23,52 @@ What is done, what is next, and what is parked. Decisions of record live in
      check on an orphaned row, a `catch` for an infrastructure failure, or
      a server refusal the page's own script already prevents. Hard to
      reach is not a reason; a case is;
-   - **mutation** (once metric 3 exists): at least 80% of the
-     non-equivalent mutants of the slice killed by parity, raised as the
-     survivors are read. This is the number that is the cases' power;
-     coverage only says where cases are missing.
+   - **mutation**: at least 80% of the non-equivalent mutants of the
+     slice killed by parity, raised as the survivors are read. This is
+     the number that is the cases' power; coverage only says where cases
+     are missing.
 
    Lines get no target: they follow from branches.
 
    Rules for the work: an existing case and its golden are never edited;
    one may be deleted (git keeps it) once newer cases check everything it
    checks, final rows included. Every addition is a new case with its own
-   `capture`, and the
-   manifest's `version` is bumped so its earlier scores are not compared
-   with the later ones. A branch that needs rows the dump lacks gets a
-   new case that carries its own seed, loaded once on that case's stack
-   after the dump; no existing case and no shared dump changes. Re-run
-   `coverage` after each capture and keep the report beside the commit.
+   `capture`, and the manifest's `version` is bumped so its earlier
+   scores are not compared with the later ones. A branch that needs rows
+   the dump lacks gets a case with its own `seed.sql`, which writes only
+   what the app's own pages, or a user reaching that state without help,
+   would write. Re-run `coverage` after each capture and keep the report
+   beside the commit.
 
-   By manifest, highest yield first:
-   - **`vote-flow`** — done in version 5: 4/4 handlers, slice lines 100%
-     (was 50%), controller lines 80% (was 43%). New cases remove an
-     upvote, remove a downvote, and switch an upvote to a downvote; each
-     reloads the page between the two clicks, so the highlighted arrow
-     comes from the stored vote, not from the widget. Omitted: the
-     controller's two `catch → 409` blocks and the karma gate's 403,
-     which `links-behaviour.js` refuses before any request leaves the
-     page (author's own question, karma below `permission.rule.vote_*`).
-     Version 6 adds the fifth downvote, from a seed: a question four
-     users with `vote_down` karma already put at -4, which the
-     moderator's downvote, through the widget, takes to -5. The question
-     goes invisible (`VotingMachine.register`), a logged-out visitor gets
-     404 and `/` no longer lists it, and the four earlier voters get
-     their 2 karma back. Controller coverage does not move: the rule
-     lives in `VotingMachine`, below what the instrument measures.
-     No-op parity green.
-   - **`answer-flow`** — done in version 7: `AnswerController` slice
-     lines 95%, branches 4/6 by the report's per-line lower bound, 5/6
-     in fact (`watching` is false in one case and true in the others).
-     New cases: a second answer submitted from a stale tab and refused,
-     an answer with `watching` cleared, the author's own question with
-     the form withheld for karma, and the moderator answering its own
-     question through the same-author confirmation. A fresh page
-     withholds the form from both `AnsweredByValidator` refusals
-     (`canAnswer.tag`); only the stale tab reaches the server's. Omitted:
-     the 403 of mamute's 15 s flood limit, whose message counts the
-     seconds left. Version 8 adds a seeded case, the moderator at karma -5
-     answering (`hasKarma()` false: the answer is saved, no karma is
-     added), and lists two ask-flow cases for `showQuestion`, the
-     removed question and the upvote banner, so every slice branch is
-     driven: re-measured, `AnswerController` 6/6 and `showQuestion` 4/4
-     across cases (the report's lower bound reads 4/6 and 4/4). No-op
-     parity green.
-   - **`subject-flow`** — version 5: `AddNewSubjectServlet` slice lines
-     37% → 50%, branches 28% → 33% (lower bound). New cases: a duplicate
-     person ID, a duplicate study subject ID, every field invalid in one
-     submit, the required fields blank, "Save and Add Next Subject" and
-     "Save and Assign Study Event". Most of what is left hangs on the
-     study's parameters, which the admin sets through the app's own Build
-     Study pages, so each is reachable: year of birth instead of date of
-     birth, generated study subject IDs, a person ID not required, gender
-     not required, a group class (required group, notes over 255), a site
-     (the "enrolled at a site" refusals), a subject already in another
-     study (`ADD_EXISTING_SUBJECT`), and `addWithEvent` from the list's
-     overlay, which needs an event definition. Each is a new case,
-     arranged through those pages or by a per-case seed.
-     Version 6 adds all of those, 22 seeded cases: slice lines 50% → 87%,
-     branches 33% → 53% by the lower bound (`ListStudySubjectsServlet`
-     44% → 50%). Each seed writes the rows the app's own page would:
-     `study_parameter_value` as Update Study does, a site with its
-     parameters and the admin's role there as Create Site does, a second
-     study with one subject, a group class, an event definition. The
-     overlay flows wait out blockUI's fade-in before they type and before
-     they snapshot: mid-fade its opacity differs run to run, and 20 ms
-     after opening it focuses the first input, which sent a date typed
-     into another field to the label. Omitted: `location == null &&
-     location.length() == 0`, never true (`fp.getString` never returns
-     null); an existing subject whose stored birth date is year-only,
-     which reaches only a `ParseException`. Still open and reachable:
-     `collectDob` = 3 (not collected). The rest of the 87 branches the
-     lower bound leaves are to be read per line before more cases.
-   - **`exam-flow`** — done in version 5: slice lines 90% → 100%,
-     branches 2/4 → 3/4 by the lower bound, 4/4 across cases: the
-     `process != period` refusal is taken by the early exam, its other
-     side by the two cases that reach the `hasExam` check below it. New
-     cases: an exam before every period is studied, and a second exam
-     from the list `saveExam` renders, which still offers 考试 for the
-     examined course.
-   - **`select-course-flow`** — version 5 adds selecting a course
-     already selected: slice lines 89% → 93%, branches 3/6 by the lower
-     bound, 5/6 across cases. Version 6 adds a seeded course priced 0:
-     enrolment is written, the student row is not, so all six branches
-     are driven across cases (re-measured: the report reads 3/6, the
-     per-case XML 6/6). A mutant of that `if` is equivalent by side
-     effects (writing an unchanged balance leaves the same row), so this
-     case adds coverage, not kill power, on that line.
-   - **`teacher-mark-flow`** — done in version 5: grading a student who
-     studied every period but took no exam, which the grade page offers
-     (it checks progress, not the exam) and `markUI` refuses. Slice lines
-     88% → 94%; branches 2/4 by the lower bound, 3/4 across cases.
-     Omitted: `gradeCourse` without an `id`, which no page links to.
-   - **`admin-student-flow`** — version 5: slice branches 6/10 → 9/10,
-     lines 91% → 97%. The pager's 最后一页 and 上一页 links on a
-     one-page list send page=1 and page=0, which drive both other sides
-     of `page == null || page == 0`. Omitted: `addStudent`'s "name taken"
-     check, dead code (`userlogin` is set to `null` the line before it is
-     tested, and `userlogin.name` has no unique key). Version 6 adds a
-     seeded case: nine students past the dump's three, so page 2 lists
-     two rows at a real offset. Coverage does not move, but a tree whose
-     student paging ignores the offset now fails (checked: `limit 0`
-     fails only this case).
-   - **`study-flow`** — done in version 5: going back from the first
-     period and forward past the last, where progress does not move.
-     Branches 2/4 → 3/4 by the lower bound, 4/4 across cases.
-   - **`admin-course-flow`** — done in version 5: slice branches 1/4 →
-     4/4, lines 88% → 100%, by the same pager links. Version 6 adds the
-     first seeded case: eight courses past the dump's four, so page 2
-     lists two rows at a real offset (`limit 10, 10`). Coverage does not
-     move — the branches were already driven — but a tree that ignores
-     `page` now fails; mutation testing is what will count it.
-   - **`ask-flow`** — done in version 5: slice lines 98% → 100%,
-     branches 3/6 → 4/6 by the report's lower bound (both sides of
-     `isVisibleFor` and of `watching` are driven across cases). New
-     cases: a question with `watching` cleared, a new tag with illegal
-     characters refused by `TagsValidator` (the picker offers any typed
-     term), and a question removed by a moderator's flag, which a
-     logged-out visitor gets as not found. Version 6 adds the other side
-     of `!isVotingEnough()`: a seed backdates the moderator's
-     `lastUpvote`, and the question page asks it for an upvote. Every
-     slice branch is driven; no-op parity green.
-   - **`watch-flow`** — version 5 adds unwatching (watch, reload,
-     click the eye). Still 100% of a 7-line controller: the toggle's two
-     sides live in `WatcherDAO.addOrRemove`, which the instrument does
-     not measure yet.
-   - **`out-course-flow`**, **`recharge-flow`** — what they miss is a
-     `catch` and a null check the UI cannot reach; leave as they are.
-     Both meet the bar: handlers 100%, and recharge's one gap
-     (`student != null`) is omitted.
-   - **`admin-teacher-flow`** (manifest 23, new) — `AdminController`'s
-     seven teacher handlers, nine cases: add, a taken name refused, edit,
-     edit of a teacher removed in another tab (not found), remove, remove
-     refused while the teacher has courses, search, the single-page pager
-     and a seeded second page. Handlers 7/7, slice lines 100%, branches
-     7/10 by the lower bound, 10/10 across cases. No-op parity green on
-     all nine. Sensitivity: dropping `teacherService.save` in
-     `addTeacher` fails only `add-teacher-creates-user`, and
-     `findByPaging(1)` in `showTeacher` fails only
-     `second-page-lists-the-rest`. Ready for a solve. Next candidates from the same
-     controller: course edit/remove/search, student edit/search, as new
-     manifests so the scored ones stay comparable.
-
-   Read the reports' slice branches as a lower bound: JaCoCo's line
-   counts do not say which side a case took, so two cases taking
-   opposite sides each read 1/2. `exam-flow` is 4/4 across cases.
-
-   The instrument itself, in the same order:
-   - ~~a per-case seed~~ — done: a `seed.sql` beside a case's `flow.py`,
-     loaded by `observe.arrange` on that case's stack only, after the
-     stack is ready and before the first snapshot; the golden pins its
-     `seed_sha256`. Users: `admin-course-flow` v6, `admin-student-flow`
-     v6, `select-course-flow` v6, `ask-flow` v6, `answer-flow` v8,
-     `vote-flow` v6, `subject-flow` v6. A seed
-     may also update a row the app made, when a real user reaches that
-     state without help (a moderator idle for a week, or downvoted below
-     zero), or insert rows other users would have made (four downvotes
-     on a question). mamute's first-boot moderator is `Users.id` 1001,
-     not 1;
-   - omitted branches in `scope.covers`, keyed by the pin's source line,
-     so the report reads covered / omitted / GAP per slice branch rather
-     than a percentage;
-   - measure what a slice calls below the controller (service, DAO), so
-     a thin controller like `WatchController` stops reading as covered;
-   - `covers` for the `whole-app` manifests, which need several
+   Next:
+   - **mutation (metric 3)** on every slice manifest. `main.py
+     mutation` exists and was tried on `select-course-flow` v6: 13/15
+     killed (`samples/online-study-system/mutation/`). Its survivor
+     `price >= balance` needs a case with a balance equal to the price.
+     Before the other manifests: leave `logger.*` calls and omitted lines
+     out of the mutants, record equivalent survivors with their reason,
+     and replay the unmutated tree first so a flaky case cannot count as
+     a kill. 486 mutants across the 13 manifests, 303 of them in
+     `subject-flow`, whose full build is minutes: there, compile only the
+     mutated class into a layer over the pristine image, or grade a
+     stratified sample and quote its interval;
+   - **omitted branches in `scope.covers`**, keyed by the pin's source
+     line, so the report reads covered / omitted / GAP per slice branch
+     rather than a percentage, and mutation can skip those lines;
+   - **the exact branch union in `coverage`**. The report's per-line
+     maximum is a lower bound (two cases taking opposite sides each read
+     1/2; `subject-flow` read 103/184 where the merged probes give
+     169/184). `jacococli merge` the cases' `.exec` and report it against
+     the class files of the image that ran them: another build's classes
+     have another id and read 0%;
+   - **below the controller** (service, DAO): `vote-flow`'s rule lives
+     in `VotingMachine` and `watch-flow`'s toggle in
+     `WatcherDAO.addOrRemove`, so both controllers read as covered and
+     give 6 and 2 mutants;
+   - **`covers` for the `whole-app` manifests**, which need several
      controllers each and a slice per route;
-   - mutation testing (metric 3): coverage says a line ran, not that a
-     case would fail if it were wrong. Mutate the slice's handlers in the
-     pin, replay its cases, and count the mutants parity kills.
+   - **more `AdminController` manifests** (course edit/remove/search,
+     student edit/search), new so the scored ones stay comparable.
 
 2. **Calibrate the `trace_similarity` judge.** Every sample now has its
    bases and the scorer on its flow manifests. Remaining:
