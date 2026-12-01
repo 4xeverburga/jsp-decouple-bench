@@ -144,7 +144,8 @@ One PIT serves every sample: it only reads their bytecode, so its JVM can
 be newer than theirs. Measured with 1.30.2 on JDK 21: Java 5 and 7
 classes of all three samples, and every exported mutant loaded on their
 JDK 8 with the verifier on. A sample that breaks this shows up as
-`non_viable`, not as kills.
+`non_viable`, not as kills. What a single PIT risks, and why it is still
+one, is recorded in `specs/modules.md` ("One PIT for the whole bench").
 
 A manifest with more slice mutants than `MUTATION_SAMPLE` grades that
 many, the ones with the lowest digests, so every run picks the same.

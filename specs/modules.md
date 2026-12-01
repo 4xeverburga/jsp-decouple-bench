@@ -19,6 +19,7 @@ jsp-decouple-bench/
 ├── samples/<slug>/          # one folder per sample; there will be many
 │   ├── cases/<case>/        # the answer key: case.json, flow.py, expect.json
 │   ├── coverage/            # what the controls measured of its cases
+│   ├── mutation/            # which of its slices' mutants the cases kill
 │   └── env/                 # compose.yaml, Containerfile (+ .dockerignore),
 │                            # .env, solve.yaml, otel-collector.yaml
 ├── out/                     # gitignored; ALL output
@@ -47,7 +48,7 @@ main.py → harness → controls → core → settings
   changes with Inspect's API is `harness`, and only `harness`.
 - **Nothing imports upward.** `core` knows neither `controls` nor
   `harness`; `controls` does not know `harness`. The CLI reaches
-  `controls` for its `coverage` verb.
+  `controls` for its `coverage` and `mutation` verbs.
 - **`core.cases` and `core.traces` are independent**: rows and spans are
   two verdicts on one play, joined only in `observe` and `capture`.
 - **A scorer never imports another scorer**; both read the replay through
@@ -130,14 +131,43 @@ replaces.
 ## `src/controls`
 
 Measures the cases themselves (handler, line and branch coverage of a
-manifest's slice); it takes no part in a solve or a score. See its
-`README.md`.
+manifest's slice, and which of the slice's mutants they kill); it takes
+no part in a solve or a score. See its `README.md`.
+
+### One PIT for the whole bench
+
+Mutants come from one PIT, pinned once (`PITEST_VERSION`), run in one
+image (`PIT_IMAGE`, JDK 21) with one operator set (`PIT_MUTATORS`), for
+every sample. Not one per sample, nor per manifest: the toolchain is a
+sample's, but the instrument is the bench's, and a kill rate is only
+comparable across samples if every one was measured by the same mutants'
+rules. PIT only reads a sample's bytecode, so its JVM need not be the
+sample's: 1.30.2 on JDK 21 read Java 5 (online-study-system) and Java 7
+(mamute, openclinica) classes, kept each mutant at its class's version,
+and all 1,463 mutants it exported of mamute's and openclinica's
+controllers loaded on JDK 8 with the verifier on.
+
+What that choice risks, and how each risk shows up:
+
+| risk | what happens | how it shows |
+|---|---|---|
+| a sample compiled for a Java newer than `PIT_IMAGE`'s JDK, or than the ASM inside PIT | PIT cannot read its classes | `mutation` fails outright for that sample; nothing is graded |
+| a library the container provides (`servlet-api`, from Tomcat) is missing from the classpath PIT is given, which is `WEB-INF/classes` and `WEB-INF/lib` only | ASM may compute a stack frame against the wrong common superclass, and the mutant fails verification when its class loads | `non_viable`: the stack does not come up, or the app's log names a `VerifyError`. Not seen on openclinica, which lacks `servlet-api` there |
+| bytecode no sample has exercised yet: lambdas and `invokedynamic` (every sample compiles to Java 7 or older), records, sealed classes | untested; the same two failures above are the likely ones | as above: a failed run or `non_viable` mutants |
+| a PIT upgrade | operator groups, junk filters and mutant indexes change, so the set of mutants and the kill rate change with the code untouched | the version is in every report's header and in every ledger key; scores of two versions are never compared |
+| one tool for every sample | a PIT bug, or a mutant that is compiler glue rather than code (removed boxing calls are filtered for this reason), skews every sample the same way | not detectable by a run; read the survivors |
+
+Two rules follow. A run that fails on a new sample, or a `non_viable`
+count above zero, is a reason to change the instrument for the whole
+bench, never a second PIT beside the first. And changing it — a new
+`PITEST_VERSION`, `PIT_IMAGE` or `PIT_MUTATORS` — means measuring every
+manifest again before any kill rate is quoted.
 
 ## `src/harness`
 
 | module | owns |
 |---|---|
-| `cli.py` | `task`, `score`, `capture`, `coverage`, `manifests`; the run id the two phases share |
+| `cli.py` | `task`, `score`, `capture`, `coverage`, `mutation`, `manifests`; the run id the two phases share |
 | `samples.py` | `(source, case)` pairs as Inspect `Sample`s |
 | `replay.py` | the score phase's solver: `observe`s a case once, compares its page with the golden, keeps what it saw in the Task store |
 | `label.py` | the stand-in eval model a score log is labelled with: the solve's `answer_model` |
