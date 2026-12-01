@@ -1129,7 +1129,7 @@
   },
   {
     "task_type": "decouple_slice",
-    "version": 6,
+    "version": 7,
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
@@ -1180,7 +1180,18 @@
         "subject-flow__generated-subject-id",
         "subject-flow__generated-subject-id-editable",
         "subject-flow__person-id-optional",
-        "subject-flow__gender-not-required"
+        "subject-flow__gender-not-required",
+        "subject-flow__dob-not-collected",
+        "subject-flow__existing-subject-dob-not-collected",
+        "subject-flow__existing-subject-year-matches",
+        "subject-flow__existing-subject-year-differs",
+        "subject-flow__event-location-required-refused",
+        "subject-flow__event-location-recorded",
+        "subject-flow__closing-brackets-refused",
+        "subject-flow__dob-blank-with-note",
+        "subject-flow__navbar-subject-search",
+        "subject-flow__list-sort-keeps-show-more",
+        "subject-flow__second-tab-after-finish"
       ],
       "routes": [
         "/",
@@ -1470,6 +1481,108 @@
           }
         ],
         "subject-flow__gender-not-required": [
+          {
+            "request": "SERVER POST /OpenClinica/AddNewSubject -> 200",
+            "move": "writes"
+          },
+          {
+            "request": "SERVER GET /OpenClinica/ListStudySubjects -> 200",
+            "move": "all"
+          }
+        ],
+        "subject-flow__dob-not-collected": [
+          {
+            "request": "SERVER POST /OpenClinica/AddNewSubject -> 200",
+            "move": "writes"
+          },
+          {
+            "request": "SERVER GET /OpenClinica/ListStudySubjects -> 200",
+            "move": "all"
+          }
+        ],
+        "subject-flow__existing-subject-dob-not-collected": [
+          {
+            "request": "SERVER POST /OpenClinica/AddNewSubject -> 200",
+            "move": "writes"
+          },
+          {
+            "request": "SERVER GET /OpenClinica/ListStudySubjects -> 200",
+            "move": "all"
+          }
+        ],
+        "subject-flow__existing-subject-year-matches": [
+          {
+            "request": "SERVER POST /OpenClinica/AddNewSubject -> 200",
+            "move": "writes"
+          },
+          {
+            "request": "SERVER GET /OpenClinica/ListStudySubjects -> 200",
+            "move": "all"
+          }
+        ],
+        "subject-flow__existing-subject-year-differs": [
+          {
+            "request": "SERVER POST /OpenClinica/AddNewSubject -> 200",
+            "move": "writes"
+          },
+          {
+            "request": "SERVER GET /OpenClinica/ListStudySubjects -> 200",
+            "move": "all"
+          }
+        ],
+        "subject-flow__event-location-required-refused": [
+          {
+            "request": "SERVER POST /OpenClinica/AddNewSubject -> 200",
+            "move": "writes"
+          },
+          {
+            "request": "SERVER GET /OpenClinica/ListStudySubjects -> 200",
+            "move": "all"
+          }
+        ],
+        "subject-flow__event-location-recorded": [
+          {
+            "request": "SERVER POST /OpenClinica/AddNewSubject -> 200",
+            "move": "writes"
+          },
+          {
+            "request": "SERVER GET /OpenClinica/ListStudySubjects -> 200",
+            "move": "all"
+          }
+        ],
+        "subject-flow__closing-brackets-refused": [
+          {
+            "request": "SERVER POST /OpenClinica/AddNewSubject -> 200",
+            "move": "writes"
+          },
+          {
+            "request": "SERVER GET /OpenClinica/ListStudySubjects -> 200",
+            "move": "all"
+          }
+        ],
+        "subject-flow__dob-blank-with-note": [
+          {
+            "request": "SERVER POST /OpenClinica/AddNewSubject -> 200",
+            "move": "writes"
+          },
+          {
+            "request": "SERVER GET /OpenClinica/ListStudySubjects -> 200",
+            "move": "all"
+          }
+        ],
+        "subject-flow__navbar-subject-search": [
+          {
+            "request": "SERVER GET /OpenClinica/ListStudySubjects -> 200",
+            "move": "all"
+          }
+        ],
+        "subject-flow__list-sort-keeps-show-more": [
+          {
+            "request": "SERVER GET /OpenClinica/ListStudySubjects -> 200",
+            "move": "all"
+          }
+        ],
+        "subject-flow__second-tab-after-finish": [
           {
             "request": "SERVER POST /OpenClinica/AddNewSubject -> 200",
             "move": "writes"
