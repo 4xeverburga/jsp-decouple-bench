@@ -45,6 +45,10 @@ def _say(line: str) -> None:
     print(f"[stack] {line.rstrip()}", file=sys.stderr, flush=True)
 
 
+class BuildError(RuntimeError):
+    pass
+
+
 class PortTakenError(RuntimeError):
     """`up` lost the port it picked: pick another, it is not a broken app."""
 
@@ -205,6 +209,19 @@ class Stack:
             f"{self.project}: no free port after "
             f"{settings.STACK_PORT_ATTEMPTS} attempts"
         )
+
+    def build(self) -> None:
+        """Build the stack's images only, under the build lock."""
+        self._publish(_free_port())
+        lock = _await_build()
+        try:
+            self._stream(("build",), settings.STACK_BUILD_TIMEOUT_S)
+        except RuntimeError as error:
+            raise BuildError(f"{self.project}: the tree does not build") from (
+                error
+            )
+        finally:
+            lock.close()
 
     def _states(self) -> list[dict]:
         out = subprocess.run(

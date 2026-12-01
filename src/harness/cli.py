@@ -34,6 +34,7 @@ from inspect_ai.log import list_eval_logs, read_eval_log
 
 import settings
 from src.controls import coverage as measuring
+from src.controls import mutation as mutating
 from src.core import capture as freezing
 from src.core import solves
 from src.core.compose import sample_env, solve_compose
@@ -440,6 +441,21 @@ def coverage(manifest_id: int, cases: list[str]) -> None:
         measuring.run(chosen, wanted, tree)
 
 
+def mutation(manifest_id: int, cases: list[str]) -> None:
+    """Measure whether a manifest's cases fail when its slice is wrong.
+
+    Out of band, like `coverage`, whose per-case reports it reads to know
+    which case reaches each line (`src/controls/mutation.py`).
+    """
+    chosen, wanted = _chosen_cases(manifest_id, cases)
+    with _pinned(chosen["sample"]) as tree:
+        print(mutating.run(chosen, wanted, tree))
+
+
+def _mutation_verb(args: argparse.Namespace) -> None:
+    mutation(args.manifest, args.case)
+
+
 def _capture_verb(args: argparse.Namespace) -> None:
     capture(args.manifest, args.case)
 
@@ -547,6 +563,19 @@ def _parser() -> argparse.ArgumentParser:
     measured.set_defaults(handler=_coverage_verb)
     measured.add_argument("--manifest", type=int, required=True)
     measured.add_argument(
+        "--case",
+        action="append",
+        default=[],
+        help="case id; repeatable, default is every case of the manifest",
+    )
+
+    mutated = verbs.add_parser(
+        "mutation",
+        help="measure whether the cases fail on a wrong slice (out of band)",
+    )
+    mutated.set_defaults(handler=_mutation_verb)
+    mutated.add_argument("--manifest", type=int, required=True)
+    mutated.add_argument(
         "--case",
         action="append",
         default=[],

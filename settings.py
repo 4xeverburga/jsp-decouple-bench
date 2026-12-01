@@ -134,6 +134,8 @@ TRACE_FLUSH_WAIT_S = 8
 # carry it. It listens on loopback inside the app's container and is
 # dumped from there, so nothing is published.
 COVERAGE = OUT / "coverage"
+# --- mutation testing of the cases, out of band (`mutation.py`). ---
+MUTATION = OUT / "mutation"
 TOOLS = OUT / "tools"
 JACOCO_VERSION = _text("JACOCO_VERSION")
 JACOCO_AGENT_SHA256 = _text("JACOCO_AGENT_SHA256")
