@@ -16,7 +16,7 @@ tree, and writes only under `out/coverage/` and `out/mutation/`.
 |---|---|---|---|
 | 1 | **handler coverage** | does some case drive every handler of the target controller, and is every exception justified? | the manifest's `scope.covers` claim, checked against the controller's source and against execution |
 | 2 | **line / branch coverage** | how much of the controller does each case's flow actually execute? | a JaCoCo agent attached to the app's JVM, one `.exec` per case |
-| 3 | **mutation** | would a case fail if a slice line were wrong? | the slice's source mutated one line at a time, each mutant built and graded as parity grades a tree |
+| 3 | **mutation** | would a case fail if a slice line were wrong? | PIT's mutants of the slice, each layered over the pristine image and graded as parity grades a tree |
 
 ### 1. Handler coverage
 
@@ -107,44 +107,51 @@ previous run left, without starting a stack.
 
 ### 3. Mutation
 
-`main.py mutation --manifest N` mutates the slice's handlers in the
-pinned tree, one change per mutant, and grades each mutant with the
-cases that execute its line — read from the per-case JaCoCo XML that
-`coverage` left, which it therefore needs first. A case kills a mutant
-when parity would fail it: the flow asserts, an artifact differs from
-the golden, or a table's delta does.
+`main.py mutation --manifest N` asks whether a case would fail if a slice
+line were wrong. PIT makes the mutants; the bench grades them the way it
+grades a tree, because PIT can only run JUnit tests in its own JVM and a
+case is a browser flow and a row delta against an app in another one.
 
-The operators work on source text, on one line at a time:
-
-| operator | what it does |
-|---|---|
-| `negate` | `if (c)` / `while (c)` → `if (!(c))` |
-| `boundary` | `<` ↔ `<=`, `>` ↔ `>=` (spaced, so generics are left alone) |
-| `equality` | `==` ↔ `!=` outside a condition `negate` already flips |
-| `math` | `+=` ↔ `-=`, `*=` ↔ `/=`, `++` ↔ `--` |
-| `remove_call` | a statement that is only a call: a save, a set, a model attribute |
-| `remove_throw` | a one-line `throw`: the refusal no longer happens |
-| `literal` | `true` ↔ `false` |
-
-Each mutant ends as one of:
+1. **Base.** The pinned tree is built once and its image tagged.
+2. **Mutants.** The deployed `WEB-INF/classes` and `WEB-INF/lib` are
+   copied out of that image, and PIT's command line, in its own image
+   (`PIT_IMAGE`), mutates the manifest's controllers with
+   `PIT_MUTATORS` and exports each mutant's class (`+EXPORT`). PIT will
+   not run without a test, so a placeholder that touches nothing is
+   given: every mutant comes out unexercised, and is exported as is.
+   Mutants outside the slice's methods are dropped, and so are removed
+   boxing calls (`Integer::valueOf`), the compiler's glue rather than
+   anyone's code; PIT already leaves logging calls alone.
+3. **Grading.** Each mutant becomes a two-line image over the base: its
+   class copied over every copy of the original, and into every WAR that
+   holds one, so it works however the sample deploys. A compose override
+   points the app's service at it, and each case whose coverage XML
+   reached the mutant's line is played on its own stack, as parity plays
+   it, until one fails. That case killed it.
 
 | status | meaning |
 |---|---|
 | `killed` | a case failed on it; `by` names the first that did |
 | `survived` | every case that reaches its line passed |
 | `no_coverage` | no case reaches its line; counted against the score |
-| `stillborn` | the tree did not build; not counted |
+| `non_viable` | the stack did not come up, or the app's log shows the class did not load (`VerifyError`, …); not counted |
 
 The score is killed over killed + survived + no_coverage. A survivor is
-a case to write or an equivalent mutant (one no observable behaviour
-can tell apart); which, is read from the source, never assumed.
+a case to write or an equivalent mutant (no observable behaviour tells
+it apart); which, is read from the source, never assumed.
 
-Each mutant costs a build and one stack per case that reaches it, so
-cases are played in order and the first kill stops the rest. Every
-verdict is appended to `out/mutation/<manifest>/results.jsonl`, keyed by
-the source's digest, the manifest's version and the mutant, so a run
-that stops resumes where it was and a new version or a new pin grades
-again. `report.md` and `report.json` are rewritten at the end.
+One PIT serves every sample: it only reads their bytecode, so its JVM can
+be newer than theirs. Measured with 1.30.2 on JDK 21: Java 5 and 7
+classes of all three samples, and every exported mutant loaded on their
+JDK 8 with the verifier on. A sample that breaks this shows up as
+`non_viable`, not as kills.
+
+A manifest with more slice mutants than `MUTATION_SAMPLE` grades that
+many, the ones with the lowest digests, so every run picks the same.
+Verdicts are appended to `out/mutation/<manifest>/results.jsonl`, keyed
+by PIT's version, the mutant class's digest, the manifest's version and
+the mutant, so an interrupted run resumes. `report.md` lists every mutant
+that was not killed; `report.json` has them all.
 
 ## Configuration
 
@@ -162,7 +169,7 @@ OpenTelemetry flag that marks the JVM-options variable to extend.
 | file | role |
 |---|---|
 | `coverage.py` | fetch the agent, write the override, play a case, parse the XML, cross it with the claim, write the report |
-| `mutation.py` | generate the slice's mutants, build each, play the cases that reach its line, keep the verdicts, write the report |
+| `mutation.py` | build the base, run PIT for the slice's mutants, layer each over the base, play the cases that reach its line, keep the verdicts, write the report |
 
 It reuses `src/core` rather than copying it: `src.core.stack.running`
 (which takes the override as an extra compose file) and

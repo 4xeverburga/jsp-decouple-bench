@@ -275,6 +275,15 @@ class Stack:
     def down(self) -> None:
         self._remove(("down", "-v", "--remove-orphans", "--rmi", "local"))
 
+    def logs(self, service: str) -> str:
+        """What a service printed so far, stdout and stderr together."""
+        return subprocess.run(
+            self._argv("logs", "--no-color", service),
+            env=self._env,
+            capture_output=True,
+            text=True,
+        ).stdout
+
     def copy_out(self, service: str, source: str, target: Path) -> bool:
         """Take a file out of a running service; False if it is not there.
 

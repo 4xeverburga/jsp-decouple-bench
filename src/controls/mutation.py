@@ -3,7 +3,10 @@
 import asyncio
 import hashlib
 import json
+import os
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -11,225 +14,341 @@ from tabulate import tabulate
 
 import settings
 from src.core.cases import db
-from src.core.cases.cases import compare, golden
-from src.core.cases.delta import canonical
-from src.core.observe import observe
-from src.core.stack import BuildError, Stack
+from src.core.cases.cases import FlowAssertionError, compare, drive, golden
+from src.core.cases.delta import canonical, delta_table
+from src.core.observe import arrange
+from src.core.stack import Stack, running
 
-from .coverage import measure, source
+from .coverage import jvm_hook, measure
 
 
 def _say(line: str) -> None:
     print(f"[mutation] {line.rstrip()}", file=sys.stderr, flush=True)
 
 
-STRING = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'')
-COMMENT = re.compile(r"//.*$|/\*.*?\*/")
+def _docker(*argv: str) -> str:
+    done = subprocess.run(
+        ["docker", *argv], capture_output=True, text=True
+    )
+    if done.returncode != 0:
+        raise RuntimeError(f"docker {argv[0]}: {done.stderr.strip()}")
+    return done.stdout
 
 
-def _code(line: str) -> str:
-    """The line with its literals and comments blanked, columns kept."""
+PLACEHOLDER = """package bench;
 
-    def blank(match: re.Match[str]) -> str:
-        return " " * len(match.group(0))
+public class PlaceholderTest {
+    @org.junit.Test
+    public void nothing() {
+    }
+}
+"""
 
-    return COMMENT.sub(blank, STRING.sub(blank, line))
-
-
-def _replace(line: str, code: str, pattern: str, swap: dict) -> list[str]:
-    """One mutant per match of `pattern` in the code, swapped by `swap`."""
-    out = []
-    for match in re.finditer(pattern, code):
-        token = match.group(1)
-        start, end = match.span(1)
-        out.append(line[:start] + swap[token] + line[end:])
-    return out
-
-
-def _closing(code: str, opening: int) -> int:
-    depth = 0
-    for at in range(opening, len(code)):
-        if code[at] == "(":
-            depth += 1
-        elif code[at] == ")":
-            depth -= 1
-            if depth == 0:
-                return at
-    return -1
+POM = """<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>bench</groupId><artifactId>pit</artifactId><version>1</version>
+  <dependencies>
+    <dependency><groupId>org.pitest</groupId>
+      <artifactId>pitest-command-line</artifactId>
+      <version>{pit}</version></dependency>
+    <dependency><groupId>junit</groupId><artifactId>junit</artifactId>
+      <version>{junit}</version></dependency>
+  </dependencies>
+</project>
+"""
 
 
-def negate(line: str, code: str) -> list[str]:
-    """`if (c)` and `while (c)` become `if (!(c))`, on one line only."""
-    out = []
-    for match in re.finditer(r"\b(?:if|while)\s*(\()", code):
-        opening = match.start(1)
-        closing = _closing(code, opening)
-        if closing < 0:
-            continue
-        inner = line[opening + 1 : closing]
-        out.append(line[:opening] + "(!(" + inner + "))" + line[closing + 1 :])
-    return out
-
-
-BOUNDARY = {">": ">=", ">=": ">", "<": "<=", "<=": "<"}
-
-
-def boundary(line: str, code: str) -> list[str]:
-    """A relational operator moved across its boundary."""
-    # Spaced on both sides, so generics (`List<Course>`) are never taken.
-    return _replace(line, code, r"\s(<=|>=|<|>)\s", BOUNDARY)
-
-
-def equality(line: str, code: str) -> list[str]:
-    """`==` and `!=` swapped, outside conditions `negate` already flips."""
-    if re.search(r"\b(?:if|while)\s*\(", code):
-        return []
-    return _replace(line, code, r"(==|!=)", {"==": "!=", "!=": "=="})
-
-
-MATH = {"+=": "-=", "-=": "+=", "*=": "/=", "/=": "*=", "++": "--", "--": "++"}
-
-
-def math(line: str, code: str) -> list[str]:
-    """A compound assignment or an increment turned around."""
-    return _replace(line, code, r"(\+=|-=|\*=|/=|\+\+|--)", MATH)
-
-
-CALL = re.compile(r"^\s*[\w$]+(?:\.[\w$]+)*\s*\(.*\)\s*;\s*$")
-
-
-def remove_call(line: str, code: str) -> list[str]:
-    """A statement that is only a call, removed: a save, a set, a model."""
-    if not CALL.match(code) or re.match(r"\s*(?:return|throw)\b", code):
-        return []
-    return [re.sub(r"\S.*", ";", line, count=1)]
-
-
-def remove_throw(line: str, code: str) -> list[str]:
-    """A one-line `throw`, removed: the refusal no longer happens."""
-    if not re.match(r"\s*throw\b.*;\s*$", code):
-        return []
-    return [re.sub(r"\S.*", ";", line, count=1)]
-
-
-def literal(line: str, code: str) -> list[str]:
-    """A boolean literal flipped."""
-    return _replace(
-        line, code, r"\b(true|false)\b", {"true": "false", "false": "true"}
+def _in_pit_image(mounts: dict[Path, str], script: str) -> None:
+    """Run `script` in the PIT image, as the host's user, with `mounts`."""
+    volumes = [arg for host, inside in mounts.items()
+               for arg in ("-v", f"{host}:{inside}")]
+    _docker(
+        "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}",
+        "-e", "HOME=/tmp", *volumes, settings.PIT_IMAGE,
+        "sh", "-c", script,
     )
 
 
-OPERATORS = {
-    "negate": negate,
-    "boundary": boundary,
-    "equality": equality,
-    "math": math,
-    "remove_call": remove_call,
-    "remove_throw": remove_throw,
-    "literal": literal,
-}
+def tools() -> Path:
+    """PIT's command line and JUnit, resolved once, and the placeholder.
+
+    PIT refuses to run without a test; the placeholder runs none of the
+    app, so every mutant comes out NO_COVERAGE and is exported as is.
+    """
+    home = settings.TOOLS / f"pitest-{settings.PITEST_VERSION}"
+    if (home / "test" / "bench" / "PlaceholderTest.class").exists():
+        return home
+    home.mkdir(parents=True, exist_ok=True)
+    (home / "pom.xml").write_text(
+        POM.format(
+            pit=settings.PITEST_VERSION, junit=settings.PIT_JUNIT_VERSION
+        )
+    )
+    (home / "test" / "bench").mkdir(parents=True, exist_ok=True)
+    (home / "test" / "bench" / "PlaceholderTest.java").write_text(PLACEHOLDER)
+    _say(f"resolving PIT {settings.PITEST_VERSION}")
+    _in_pit_image(
+        {home: "/tools"},
+        "mvn -q -B --strict-checksums -Dmaven.repo.local=/tools/m2 "
+        "-f /tools/pom.xml dependency:copy-dependencies "
+        "-DoutputDirectory=/tools/cli && "
+        "javac --release 8 -cp '/tools/cli/*' -d /tools/test "
+        "/tools/test/bench/PlaceholderTest.java",
+    )
+    return home
 
 
-def mutants(text: str, lines: dict[int, dict], wanted: list[str]) -> list:
-    """Every mutant of the slice's executable lines, in line order."""
-    rows = text.splitlines(keepends=True)
+def _base(slug: str, tree: Path) -> tuple[str, str]:
+    """Build the pristine image once; return its local tag and service."""
+    service, _key, _value = jvm_hook(slug)
+    stack = Stack(slug, ())
+    stack.build()
+    built = f"{stack.project}-{service}"
+    digest = hashlib.sha256(str(tree).encode()).hexdigest()[:12]
+    tag = f"bench-mutation-base:{slug}-{digest}"
+    # BuildKit takes a bare image id for a registry name: a tag it is.
+    _docker("tag", built, tag)
+    _docker("rmi", built)
+    return tag, service
+
+
+def _webapp(tag: str, controller: str, into: Path) -> None:
+    """Copy the deployed app's WEB-INF classes and libraries out of it."""
+    relative = controller.replace(".", "/") + ".class"
+    found = _docker(
+        "run", "--rm", "--entrypoint", "sh", tag, "-c",
+        f"find / -xdev -path '*/WEB-INF/classes/{relative}' 2>/dev/null",
+    ).split()
+    if not found:
+        raise RuntimeError(f"{tag}: no WEB-INF/classes/{relative}")
+    webinf = min(found, key=len)[: -len("classes/" + relative)]
+    container = _docker("create", tag).strip()
+    try:
+        shutil.rmtree(into, ignore_errors=True)
+        into.mkdir(parents=True)
+        for part in ("classes", "lib"):
+            _docker("cp", "-q", f"{container}:{webinf}{part}", str(into))
+    finally:
+        _docker("rm", container)
+
+
+DETAIL = re.compile(
+    r"clazz=(?P<clazz>[\w.$]+), method=(?P<method>[^,]+), "
+    r"methodDesc=(?P<desc>[^\]]+)\], indexes=\[(?P<indexes>[^\]]*)\], "
+    r"mutator=(?P<mutator>[\w.$]+)\].*?lineNumber=(?P<line>\d+), "
+    r"description=(?P<description>.*), testsInOrder"
+)
+# Removing a boxing or unboxing call is a mutant of the compiler's glue,
+# not of the code anyone wrote.
+BOXING = re.compile(
+    r"removed call to java/lang/(?:Integer|Long|Short|Byte|Boolean|"
+    r"Character|Float|Double)::(?:valueOf|\w+Value)$"
+)
+
+
+def generate(home: Path, app: Path, controllers: list[str]) -> list[dict]:
+    """Every mutant PIT makes of the controllers, with its exported class."""
+    report = app.parent / "pit"
+    shutil.rmtree(report, ignore_errors=True)
+    entries = ["/app/classes", "/tools/test"]
+    entries += [f"/tools/cli/{jar.name}" for jar in (home / "cli").iterdir()
+                if jar.name.startswith(("junit", "hamcrest"))]
+    entries += [f"/app/lib/{jar.name}" for jar in (app / "lib").iterdir()]
+    (app / "classpath.txt").write_text("\n".join(entries) + "\n")
+    _say(f"PIT {settings.PITEST_VERSION} on {', '.join(controllers)}")
+    _in_pit_image(
+        {home: "/tools", app: "/app", report.parent: "/work"},
+        "java -cp '/tools/cli/*' "
+        "org.pitest.mutationtest.commandline.MutationCoverageReport "
+        f"--reportDir /work/pit --targetClasses {','.join(controllers)} "
+        "--targetTests bench.PlaceholderTest --sourceDirs /app/classes "
+        "--classPathFile /app/classpath.txt --features +EXPORT "
+        "--outputFormats XML --timestampedReports=false "
+        f"--mutators {settings.PIT_MUTATORS} > /work/pit.log 2>&1",
+    )
     found = []
-    for nr in sorted(lines):
-        if lines[nr]["method"] not in wanted:
+    for details in sorted((report / "export").rglob("details.txt")):
+        match = DETAIL.search(details.read_text())
+        if match is None:
+            raise RuntimeError(f"{details}: not a PIT mutant")
+        if BOXING.search(match["description"]):
             continue
-        line = rows[nr - 1]
-        code = _code(line)
-        for name, operator in OPERATORS.items():
-            for mutated in operator(line, code):
-                if mutated != line:
-                    found.append(
-                        {
-                            "method": lines[nr]["method"],
-                            "line": nr,
-                            "operator": name,
-                            "original": line.strip(),
-                            "mutated": mutated,
-                        }
-                    )
+        found.append(
+            {
+                "controller": match["clazz"],
+                "method": match["method"],
+                "line": int(match["line"]),
+                "operator": match["mutator"].rpartition(".")[2],
+                "description": match["description"],
+                "identity": "|".join(
+                    match.group("clazz", "method", "desc", "indexes",
+                                "mutator")
+                ),
+                "class_file": str(next(details.parent.glob("*.class"))),
+            }
+        )
     return found
 
 
-def _key(digest: str, version: int, mutant: dict) -> str:
-    payload = f"{digest}:{version}:{mutant['line']}:{mutant['mutated']}"
-    return hashlib.sha256(payload.encode()).hexdigest()[:16]
+DOCKERFILE = """ARG BASE
+FROM ${{BASE}} AS mutant
+COPY {relative} /tmp/mutant/WEB-INF/classes/{relative}
+RUN set -e; patched=0; \\
+    for copy in $(find / -xdev -path '*/WEB-INF/classes/{relative}' \\
+                  -not -path '/tmp/mutant/*'); do \\
+      cp /tmp/mutant/WEB-INF/classes/{relative} "$copy"; \\
+      patched=$((patched + 1)); \\
+    done; \\
+    for war in $(find / -xdev -name '*.war'); do \\
+      if jar tf "$war" | grep -qx 'WEB-INF/classes/{relative}'; then \\
+        (cd /tmp/mutant && jar uf "$war" WEB-INF/classes/{relative}); \\
+        patched=$((patched + 1)); \\
+      fi; \\
+    done; \\
+    test "$patched" -gt 0
+"""
 
 
-def _killed(slug: str, case: str, seen) -> str | None:
+def _context(mutant: dict, base: str, service: str, at: Path) -> Path:
+    """A build context that puts the mutant's class over the base image."""
+    relative = mutant["controller"].replace(".", "/") + ".class"
+    shutil.rmtree(at, ignore_errors=True)
+    (at / relative).parent.mkdir(parents=True)
+    shutil.copyfile(mutant["class_file"], at / relative)
+    (at / "Dockerfile").write_text(DOCKERFILE.format(relative=relative))
+    override = at / "override.yaml"
+    override.write_text(
+        json.dumps(
+            {
+                "services": {
+                    service: {
+                        "build": {
+                            "context": str(at),
+                            "dockerfile": str(at / "Dockerfile"),
+                            "target": "mutant",
+                            "args": {"BASE": base},
+                        }
+                    }
+                }
+            }
+        )
+    )
+    return override
+
+
+# A class that does not load is the instrument's failure, not a kill.
+BROKEN = re.compile(r"\b(VerifyError|ClassFormatError|IncompatibleClassChange"
+                    r"Error|NoSuchMethodError|NoClassDefFoundError)\b")
+
+
+def _killed(slug: str, case: str, seen: dict) -> str | None:
     """What parity would fail this case on, or None if it would pass."""
-    if seen.failure is not None:
-        if seen.failure["screenshot"]:
-            (settings.ROOT / seen.failure["screenshot"]).unlink(
-                missing_ok=True
-            )
-        return f"flow failed: {seen.failure['reason']}"
-    shown = compare(slug, case, seen.artifacts, seen.screenshot)
+    if seen["failure"] is not None:
+        return f"flow failed: {seen['failure']}"
+    shown = compare(slug, case, seen["artifacts"], seen["screenshot"])
     if shown["screenshot"]:
         (settings.ROOT / shown["screenshot"]).unlink(missing_ok=True)
     tables = golden(slug, case)["db"]["tables"]
     rows = [
         f"db:{table}"
         for table, spec in tables.items()
-        if canonical(seen.deltas[table]) != canonical(spec)
+        if canonical(seen["deltas"][table]) != canonical(spec)
     ]
     differing = shown["differing"] + rows
     return ", ".join(differing) if differing else None
 
 
-async def _play(slug: str, case: str, target: db.Target) -> str | None:
+async def _play(
+    slug: str, case: str, override: Path, service: str, target: db.Target
+) -> dict:
+    """One case on a fresh stack running the mutant: what parity sees."""
     specs = golden(slug, case)["db"]["tables"]
-    seen = await observe(slug, case, specs, target)
-    return _killed(slug, case, seen)
+    failure = artifacts = shot = None
+    async with running(slug, (override,)) as stack:
+        await arrange(stack, slug, case, target)
+        before = await db.snapshot(stack, target, list(specs))
+        try:
+            artifacts, shot = await asyncio.to_thread(
+                drive, slug, case, stack.base_url
+            )
+        except FlowAssertionError as error:
+            failure = error.reason
+            if error.screenshot:
+                (settings.ROOT / error.screenshot).unlink(missing_ok=True)
+        except Exception as error:
+            # The pristine tree passes every case, so whatever else a
+            # flow raises on a mutant's stack the mutant caused: a page
+            # missing the element a script reads raises a plain
+            # Playwright Error, which `drive` leaves to the bench.
+            failure = f"flow raised {type(error).__name__}: {error}"[:600]
+        after = await db.snapshot(stack, target, list(specs))
+        logs = await asyncio.to_thread(stack.logs, service)
+    return {
+        "failure": failure,
+        "artifacts": artifacts,
+        "screenshot": shot,
+        "deltas": {
+            table: delta_table(
+                before[table], after[table],
+                spec["key_columns"], spec["ignore_columns"],
+            )
+            for table, spec in specs.items()
+        },
+        "logs": logs,
+    }
 
 
-def _covering(
-    xmls: dict[str, Path], controller: str
-) -> tuple[dict[int, dict], dict[int, list[str]]]:
-    """The controller's lines, and the cases that executed each one."""
-    lines: dict[int, dict] = {}
+async def _grade(
+    slug: str,
+    mutant: dict,
+    cases: list[str],
+    base: str,
+    service: str,
+    target: db.Target,
+    at: Path,
+) -> dict:
+    """Play the cases that reach the mutant's line, until one kills it."""
+    if not cases:
+        return {"status": "no_coverage", "by": None, "reason": None}
+    override = _context(mutant, base, service, at)
+    try:
+        for case in cases:
+            try:
+                seen = await _play(slug, case, override, service, target)
+            except RuntimeError as error:
+                return {"status": "non_viable", "by": case,
+                        "reason": f"stack did not come up: {error}"}
+            reason = _killed(slug, case, seen)
+            if reason is None:
+                continue
+            broken = BROKEN.search(seen["logs"])
+            if broken:
+                return {"status": "non_viable", "by": case,
+                        "reason": f"{broken.group(1)} in the app's log"}
+            return {"status": "killed", "by": case, "reason": reason}
+        return {"status": "survived", "by": None, "reason": None}
+    finally:
+        shutil.rmtree(at, ignore_errors=True)
+
+
+def _key(mutant: dict, digest: str, version: int) -> str:
+    payload = (f"{settings.PITEST_VERSION}:{digest}:{version}:"
+               f"{mutant['identity']}")
+    return hashlib.sha256(payload.encode()).hexdigest()[:16]
+
+
+def _covering(xmls: dict[str, Path], controller: str) -> dict[int, list]:
+    """The cases that executed each line of the controller."""
     by: dict[int, list[str]] = {}
     for case, xml in xmls.items():
         for nr, line in measure(xml, controller)["lines"].items():
-            lines.setdefault(nr, line)
             if line["covered"]:
                 by.setdefault(nr, []).append(case)
-    return lines, by
-
-
-def _test(
-    slug: str,
-    path: Path,
-    original: str,
-    mutant: dict,
-    cases: list[str],
-    target: db.Target,
-) -> dict:
-    """Build one mutant and play the cases that reach its line."""
-    if not cases:
-        return {"status": "no_coverage", "by": None, "reason": None}
-    rows = original.splitlines(keepends=True)
-    rows[mutant["line"] - 1] = mutant["mutated"]
-    path.write_text("".join(rows), encoding="utf-8")
-    try:
-        try:
-            Stack(slug, ()).build()
-        except BuildError:
-            return {"status": "stillborn", "by": None, "reason": None}
-        for case in cases:
-            reason = asyncio.run(_play(slug, case, target))
-            if reason is not None:
-                return {"status": "killed", "by": case, "reason": reason}
-        return {"status": "survived", "by": None, "reason": None}
-    finally:
-        path.write_text(original, encoding="utf-8")
+    return by
 
 
 def run(manifest: dict, cases: list[str], tree: Path) -> Path:
-    """Mutate the slice's covered lines; play the cases that reach each."""
+    """Generate the slice's mutants with PIT; grade each on the stack."""
     covers = manifest["scope"].get("covers")
     if covers is None:
         raise SystemExit(f"manifest {manifest['id']} declares no covers")
@@ -250,93 +369,109 @@ def run(manifest: dict, cases: list[str], tree: Path) -> Path:
         for row in ledger.read_text().splitlines():
             entry = json.loads(row)
             done[entry["key"]] = entry
+    claims = covers["controllers"]
+    home = tools()
+    base, service = _base(slug, tree)
+    app = out / "work" / "app"
+    _webapp(base, next(iter(claims)), app)
+    generated = generate(home, app, list(claims))
+    slice_of = {name: claim["slice"] for name, claim in claims.items()}
+    found = [
+        m for m in generated
+        if m["method"] in slice_of.get(m["controller"], [])
+    ]
+    by = {name: _covering(xmls, name) for name in claims}
+    for mutant in found:
+        digest = hashlib.sha256(
+            Path(mutant["class_file"]).read_bytes()
+        ).hexdigest()
+        mutant["key"] = _key(mutant, digest, manifest["version"])
+    found.sort(key=lambda m: m["key"])
+    total = len(found)
+    if total > settings.MUTATION_SAMPLE:
+        found = found[: settings.MUTATION_SAMPLE]
+    found.sort(key=lambda m: (m["controller"], m["line"], m["key"]))
+    _say(f"{total} slice mutants, grading {len(found)}")
     target = db.Target.from_options(manifest["bindings"]["db"]["options"])
-    results = []
-    for controller, claim in covers["controllers"].items():
-        path = source(tree, controller)
-        original = path.read_text(encoding="utf-8")
-        digest = hashlib.sha256(original.encode()).hexdigest()
-        lines, by = _covering(xmls, controller)
-        found = mutants(original, lines, claim["slice"])
-        _say(f"{controller}: {len(found)} mutants")
-        for number, mutant in enumerate(found, 1):
-            key = _key(digest, manifest["version"], mutant)
-            if key in done:
-                results.append(done[key])
-                continue
-            _say(
-                f"{number}/{len(found)} line {mutant['line']} "
-                f"{mutant['operator']}: {mutant['mutated'].strip()}"
+    gate = asyncio.Semaphore(settings.STACK_MAX_LIVE)
+
+    async def one(index: int, mutant: dict) -> dict:
+        if mutant["key"] in done:
+            return done[mutant["key"]]
+        async with gate:
+            verdict = await _grade(
+                slug, mutant,
+                by[mutant["controller"]].get(mutant["line"], []),
+                base, service, target, out / "work" / mutant["key"],
             )
-            verdict = _test(
-                slug,
-                path,
-                original,
-                mutant,
-                by.get(mutant["line"], []),
-                target,
-            )
-            entry = {
-                "key": key,
-                "controller": controller,
-                "version": manifest["version"],
-                **mutant,
-                **verdict,
-            }
-            _say(f"  -> {verdict['status']} {verdict['by'] or ''}")
-            with ledger.open("a") as handle:
-                handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
-            results.append(entry)
-    return _report(manifest, results, out)
+        entry = {
+            "key": mutant["key"],
+            "version": manifest["version"],
+            "pitest": settings.PITEST_VERSION,
+            **{k: mutant[k] for k in ("controller", "method", "line",
+                                      "operator", "description")},
+            **verdict,
+        }
+        _say(f"{index}/{len(found)} line {mutant['line']} "
+             f"{mutant['description']}: {verdict['status']} "
+             f"{verdict['by'] or ''}")
+        with ledger.open("a") as handle:
+            handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        return entry
+
+    async def every() -> list[dict]:
+        return await asyncio.gather(
+            *(one(i, m) for i, m in enumerate(found, 1))
+        )
+
+    try:
+        results = asyncio.run(every())
+    finally:
+        _docker("rmi", base)
+    return _report(manifest, results, total, out)
 
 
-def _report(manifest: dict, results: list[dict], out: Path) -> Path:
-    counts = {
-        status: sum(1 for r in results if r["status"] == status)
-        for status in ("killed", "survived", "no_coverage", "stillborn")
-    }
+STATUSES = ("killed", "survived", "no_coverage", "non_viable")
+
+
+def _report(manifest: dict, results: list, total: int, out: Path) -> Path:
+    counts = {s: sum(r["status"] == s for r in results) for s in STATUSES}
     scored = counts["killed"] + counts["survived"] + counts["no_coverage"]
     score = f"{100 * counts['killed'] / scored:.0f}%" if scored else "n/a"
+    summary = {
+        "manifest": manifest["name"],
+        "version": manifest["version"],
+        "pitest": settings.PITEST_VERSION,
+        "mutants": total,
+        "graded": len(results),
+        "counts": counts,
+        "score": score,
+    }
     (out / "report.json").write_text(
-        json.dumps(
-            {
-                "manifest": manifest["name"],
-                "version": manifest["version"],
-                "counts": counts,
-                "score": score,
-                "mutants": results,
-            },
-            indent=2,
-            ensure_ascii=False,
-        )
-        + "\n"
+        json.dumps({**summary, "results": results}, indent=2,
+                   ensure_ascii=False) + "\n"
     )
-    table = [
-        [
-            r["line"],
-            r["method"],
-            r["operator"],
-            r["mutated"].strip(),
-            r["status"],
-            r["by"] or "—",
-        ]
-        for r in results
+    rows = [
+        [r["line"], r["method"], r["operator"], r["description"],
+         r["status"], r["by"] or "—"]
+        for r in sorted(results, key=lambda r: (r["controller"], r["line"]))
+        if r["status"] != "killed"
     ]
+    sampled = (f" (a fixed sample of {len(results)} of {total})"
+               if len(results) < total else "")
     text = "\n".join(
         [
-            f"# Mutation — {manifest['name']} v{manifest['version']}",
+            f"# Mutation — {manifest['name']} v{manifest['version']}, "
+            f"PIT {settings.PITEST_VERSION}",
             "",
-            f"**{counts['killed']}/{scored} non-stillborn mutants killed "
-            f"({score})**; {counts['stillborn']} did not compile.",
+            f"**{counts['killed']}/{scored} killed ({score})**{sampled}; "
+            f"{counts['non_viable']} non-viable, not counted.",
             "",
-            "A survivor is either a case still missing or an equivalent "
-            "mutant: read each one before writing a case for it.",
+            "Killed mutants are in report.json. Below, every other one: a "
+            "survivor is a case still missing or an equivalent mutant.",
             "",
-            tabulate(
-                table,
-                ["line", "method", "operator", "mutant", "status", "by"],
-                tablefmt="github",
-            ),
+            tabulate(rows, ["line", "method", "operator", "mutant",
+                            "status", "by"], tablefmt="github"),
             "",
         ]
     )
