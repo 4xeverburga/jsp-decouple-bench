@@ -74,6 +74,7 @@ EVIDENCE = OUT / "evidence"
 TRACES = OUT / "traces"
 SOLVES = OUT / "solves"
 LOGS = OUT / "evals"
+REPORTS = OUT / "reports"
 # The trees a score builds from, rebuilt per run and removed after it. Not
 # the system's temporary directory: a hardened host may mount it noexec or
 # small, and a build context there is the whole tree.

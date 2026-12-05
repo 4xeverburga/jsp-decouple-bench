@@ -26,7 +26,8 @@ jsp-decouple-bench/
 │   ├── solves/<run_id>/     # record.json, diff.patch, agent/
 │   ├── evals/               # Inspect logs
 │   ├── traces/<slug>/       # a case's spans, taken before `down -v`
-│   └── evidence/<slug>/     # a failing case's screenshot
+│   ├── evidence/<slug>/     # a failing case's screenshot
+│   └── reports/<judge>/     # CSVs and figures, from `main.py report`
 └── src/
     ├── core/                # the bench's own logic; never imports Inspect
     │   ├── cases/           # play a case, snapshot its rows, the delta
@@ -34,7 +35,8 @@ jsp-decouple-bench/
     ├── controls/            # how strong the cases are, out of band
     └── harness/             # the Inspect adapter
         ├── scorers/         # one module per gate, and the reducer
-        └── agents/          # native ReAct agent and CLI agent registry
+        ├── agents/          # native ReAct agent and CLI agent registry
+        └── reporting/       # CSVs and figures over logs and kept solves
 ```
 
 ## Boundaries

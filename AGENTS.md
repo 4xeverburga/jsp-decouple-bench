@@ -159,8 +159,8 @@ repository, as `task` does) and, like scoring, gives each case's stack a
 free port of its own.
 
 There is no Makefile and nothing is built: `main.py` is the whole command
-line (`task`, `score`, `capture`, `manifests`) and also the file Inspect
-loads (`inspect eval main.py@<task type>`). Scoring prints its progress as
+line (`task`, `score`, `capture`, `report`, `manifests`) and also the
+file Inspect loads (`inspect eval main.py@<task type>`). Scoring prints its progress as
 `[stack]` lines; a first build of a sample is minutes long.
 
 ## Reading a run
@@ -181,6 +181,16 @@ eval metadata carries the manifest's `name`, `sample` and `version`, plus
 two scores of one run apart. The viewer is read-only over the log: the
 score it shows is the one written last, so re-run `score` rather than
 expect the number to refresh.
+
+To compare solvers, `python main.py report --score-profile NAME` writes
+`out/reports/<NAME>/` (`settings.REPORTS`): `solves.csv` (one row per
+solve and manifest: gates, cases passed, solve time, turns, tokens, diff
+size), `cases.csv` (every case's verdict), `profiles.csv` (per sample,
+manifest and profile) and two figures per sample. A row is that judge's
+latest successful score of the run; a solve it has not scored yet keeps a
+row with empty verdicts, and a case it never graded is `error`, never a
+fail. Keep `scored_version` in view: rows scored against an older
+manifest are not comparable with today's.
 
 ## Running side by side
 

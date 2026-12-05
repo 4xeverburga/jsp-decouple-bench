@@ -41,6 +41,7 @@ from src.core.compose import sample_env, solve_compose
 from src.core.seeds import manifest as load_manifest
 from src.core.seeds import manifests as all_manifests
 from src.core.seeds import pin
+from src.harness import reporting
 
 TASKS = settings.ROOT / "main.py"
 
@@ -484,6 +485,13 @@ def _score_verb(args: argparse.Namespace) -> None:
     )
 
 
+def _report_verb(args: argparse.Namespace) -> None:
+    target = reporting.report(
+        Path(args.logs), settings.SOLVES, settings.REPORTS, args.score_profile
+    )
+    print(f"report: {target}")
+
+
 def _manifests(_args: argparse.Namespace) -> None:
     for row in all_manifests():
         cases = len(row["scope"]["cases"])
@@ -580,6 +588,20 @@ def _parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         help="case id; repeatable, default is every case of the manifest",
+    )
+
+    reported = verbs.add_parser(
+        "report",
+        help="CSVs and figures of every solve, as one judge scored it",
+    )
+    reported.set_defaults(handler=_report_verb)
+    reported.add_argument(
+        "--score-profile",
+        required=True,
+        help="whose verdicts to report: a score_profiles entry",
+    )
+    reported.add_argument(
+        "--logs", default=str(settings.LOGS), help="Inspect log dir"
     )
 
     listed = verbs.add_parser("manifests", help="list them and their cases")
