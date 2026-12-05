@@ -83,7 +83,7 @@ What is done, what is next, and what is parked. Decisions of record live in
      Seen twice: Kimi's `study-flow` run `e264b983`
      (`next-past-last-period-stays`) and DeepSeek's `exam-flow` run
      `4cb831c8` (`save-exam-marks-has-exam`). Re-judge both with
-     `judge-claude-opus-5.5-high` before quoting a trace verdict, and
+     `judge-claude-haiku-5.5-high` before quoting a trace verdict, and
      tell the judge that fewer reads is not a crossed boundary.
 3. **Re-score every run scored before the port fix.** Until then a
    scoring stack listened on 8080 inside and a free port outside, so a
@@ -105,7 +105,7 @@ What is done, what is next, and what is parked. Decisions of record live in
    back into a row count, so 12 students show one page. DeepSeek took
    about twice the time and tokens. Open: fresh DeepSeek solves of the
    slices it failed before (`exam`, `ask`, `answer`, `vote`, `watch`) and
-   Kimi on the same, re-judged with the Opus judge, two or three runs a
+   Kimi on the same, re-judged with the Haiku judge, two or three runs a
    slice before a model is called stronger.
 5. **Prove the other CLI agents.** `opencode` 1.19.5 (DeepSeek V4.1 Flash,
    GLM 5.3 Flash), `claude` 2.1.311 (Opus 5.5, Sonnet 5.5) and native `react`
