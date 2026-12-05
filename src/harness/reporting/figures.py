@@ -1,12 +1,13 @@
 """Figures of one sample: how often each profile passed, at what cost.
 
-Each cost is a violin with a box inside it: the box reads with two
-solves, the violin only once there are enough to have a shape.
+Each cost is drawn twice, as a violin and as a box, in separate files: the
+box reads with two solves, the violin only once there are enough to have
+a shape.
 
-Only pass and fail count toward a rate: a verdict missing or in error was
-not measured. Fixtures are left out: they are controls, not solvers. Pass
-and fail are told apart by fill, not by color, so the dots read in
-grayscale too.
+Only solves that passed or failed are drawn: a verdict missing or in
+error was not measured, so its solve belongs to no outcome. Fixtures are
+left out: they are controls, not solvers. Pass and fail are told apart
+by fill, not by color, so the dots read in grayscale too.
 """
 
 from collections import defaultdict
@@ -22,19 +23,33 @@ MUTED = "#666666"
 GRID = "#e6e6e6"
 SERIES = "#257de0"
 EFFORT = [
-    ("solve-time.png", "solve_working_s", "solve time (min)", 1 / 60),
-    ("output-tokens.png", "output_tokens", "output tokens (k)", 1 / 1000),
-    ("diff-lines.png", "diff_lines", "diff lines (+/−)", 1),
+    ("solve-time", "solve_working_s", "solve time (min)", 1 / 60),
+    ("output-tokens", "output_tokens", "output tokens (k)", 1 / 1000),
+    ("diff-lines", "diff_lines", "diff lines (+/−)", 1),
 ]
+MEASURED = ("pass", "fail")
 
 
 def draw(rows: list[dict], target: Path, sample: str) -> None:
-    solvers = [r for r in rows if not r["profile"].startswith("fixture")]
+    solvers = [
+        r
+        for r in rows
+        if not r["profile"].startswith("fixture") and r.get("gate") in MEASURED
+    ]
     if not solvers:
         return
     _gate(solvers, target / "gate.png", sample)
     for name, column, label, scale in EFFORT:
-        _violin(solvers, target / name, sample, column, label, scale)
+        for kind in ("violin", "box"):
+            _distribution(
+                solvers,
+                target / f"{name}-{kind}.png",
+                sample,
+                column,
+                label,
+                scale,
+                kind,
+            )
 
 
 def _style(ax) -> None:
@@ -85,13 +100,14 @@ def _gate(rows: list[dict], path: Path, sample: str) -> None:
     plt.close(fig)
 
 
-def _violin(
+def _distribution(
     rows: list[dict],
     path: Path,
     sample: str,
     column: str,
     label: str,
     scale: float,
+    kind: str,
 ) -> None:
     by_profile = defaultdict(list)
     for row in rows:
@@ -104,34 +120,10 @@ def _violin(
     for y, profile in enumerate(profiles):
         group = by_profile[profile]
         values = [row[column] * scale for row in group]
-        # A kernel density needs spread: one value, or one repeated, has
-        # none, and is drawn as its dots alone.
-        if len(set(values)) > 1:
-            body = ax.violinplot(
-                values,
-                positions=[y],
-                orientation="horizontal",
-                widths=0.8,
-                showextrema=False,
-                showmedians=False,
-            )
-            for shape in body["bodies"]:
-                shape.set_facecolor(SERIES)
-                shape.set_edgecolor(SERIES)
-                shape.set_alpha(0.18)
-        ax.boxplot(
-            values,
-            positions=[y],
-            orientation="horizontal",
-            widths=0.25,
-            showfliers=False,
-            patch_artist=True,
-            boxprops={"facecolor": "white", "edgecolor": INK, "lw": 1},
-            medianprops={"color": INK, "lw": 2},
-            whiskerprops={"color": INK, "lw": 1},
-            capprops={"color": INK, "lw": 1},
-            zorder=2,
-        )
+        if kind == "violin":
+            _violin(ax, values, y)
+        else:
+            _box(ax, values, y)
         for i, (row, value) in enumerate(zip(group, values)):
             offset = (i % 5 - 2) * 0.06
             ax.scatter(value, y + offset, zorder=3, **_dot(row))
@@ -143,7 +135,7 @@ def _violin(
     ax.set_xlim(left=0)
     ax.set_xlabel(label, color=MUTED)
     _style(ax)
-    fig.legend(handles=_legend(), loc="upper right", frameon=False, ncol=3)
+    fig.legend(handles=_legend(), loc="upper right", frameon=False, ncol=2)
     fig.suptitle(
         f"{sample}: {label} per solve",
         x=0.01,
@@ -156,34 +148,63 @@ def _violin(
     plt.close(fig)
 
 
+def _violin(ax, values: list[float], y: int) -> None:
+    # A kernel density needs spread: one value, or one repeated, has none,
+    # and is drawn as its dots alone.
+    if len(set(values)) < 2:
+        return
+    body = ax.violinplot(
+        values,
+        positions=[y],
+        orientation="horizontal",
+        widths=0.8,
+        showextrema=False,
+        showmedians=True,
+    )
+    for shape in body["bodies"]:
+        shape.set_facecolor(SERIES)
+        shape.set_edgecolor(SERIES)
+        shape.set_alpha(0.18)
+    body["cmedians"].set_color(SERIES)
+    body["cmedians"].set_linewidth(2)
+
+
+def _box(ax, values: list[float], y: int) -> None:
+    ax.boxplot(
+        values,
+        positions=[y],
+        orientation="horizontal",
+        widths=0.5,
+        showfliers=False,
+        patch_artist=True,
+        boxprops={"facecolor": "white", "edgecolor": INK, "lw": 1},
+        medianprops={"color": INK, "lw": 2},
+        whiskerprops={"color": INK, "lw": 1},
+        capprops={"color": INK, "lw": 1},
+        zorder=2,
+    )
+
+
 def _dot(row: dict) -> dict:
-    gate = row.get("gate") or "unscored"
-    measured = gate in ("pass", "fail")
     return {
         "s": 40,
         "linewidths": 1.5,
-        "edgecolors": SERIES if measured else MUTED,
-        "facecolors": SERIES if gate == "pass" else "white",
-        "marker": "o" if measured else "X",
+        "edgecolors": SERIES,
+        "facecolors": SERIES if row["gate"] == "pass" else "white",
     }
 
 
 def _legend() -> list:
-    shown = [
-        ("o", SERIES, SERIES, "passed"),
-        ("o", "white", SERIES, "failed"),
-        ("X", "white", MUTED, "error / incomplete / not scored"),
-    ]
     return [
         plt.Line2D(
             [],
             [],
-            marker=marker,
+            marker="o",
             linestyle="",
             markersize=7,
             markerfacecolor=face,
-            markeredgecolor=edge,
+            markeredgecolor=SERIES,
             label=text,
         )
-        for marker, face, edge, text in shown
+        for face, text in ((SERIES, "passed"), ("white", "failed"))
     ]

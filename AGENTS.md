@@ -186,12 +186,13 @@ To compare solvers, `python main.py report --sample SLUG` writes
 `out/reports/<SLUG>/` (`settings.REPORTS`): `solves.csv` (one row per
 solve and manifest: gates, cases passed, solve time, turns, tokens, diff
 size), `cases.csv` (every case's verdict), `profiles.csv` (per manifest
-and profile), `gate.png`, and a violin with a box inside for each cost:
-`solve-time.png`, `output-tokens.png`, `diff-lines.png`. Each case's
-verdict is its latest, scorer by scorer, at the highest manifest version
-it was scored on, whichever judge gave it: a score of one scorer or a
-few cases refines the full one instead of hiding it. The judge and the
-version are columns, not filters; which runs are comparable is the
+and profile), `gate.png`, and each cost (`solve-time`, `output-tokens`,
+`diff-lines`) as a violin and as a box, `<cost>-violin.png` and
+`<cost>-box.png`; a figure draws only solves that passed or failed. Each
+case's verdict is its latest, scorer by scorer, at the highest manifest
+version it was scored on, whichever judge gave it: a score of one scorer
+or a few cases refines the full one instead of hiding it. The judge and
+the version are columns, not filters; which runs are comparable is the
 reader's call. A case never graded is `missing` and one in error is
 `error`; neither counts as a pass or a fail.
 
