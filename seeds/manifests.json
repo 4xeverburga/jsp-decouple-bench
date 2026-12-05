@@ -1,7 +1,7 @@
 [
   {
     "task_type": "decouple_slice",
-    "version": 8,
+    "version": 9,
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
@@ -31,7 +31,9 @@
         "answer-flow__second-answer-rejected",
         "answer-flow__negative-karma-earns-nothing",
         "ask-flow__removed-question-not-found",
-        "ask-flow__upvote-banner-for-idle-voter"
+        "ask-flow__upvote-banner-for-idle-voter",
+        "ask-flow__question-shows-my-votes",
+        "ask-flow__wrong-slug-redirects"
       ],
       "routes": [
         "/sign-up",
@@ -109,6 +111,22 @@
             "request": "SERVER GET /{n}-{slug} -> 200 renders /WEB-INF/jsp/question/showQuestion.jsp",
             "move": "all"
           }
+        ],
+        "ask-flow__question-shows-my-votes": [
+          {
+            "request": "SERVER GET /{n}-{slug} -> 200 renders /WEB-INF/jsp/question/showQuestion.jsp",
+            "move": "all"
+          }
+        ],
+        "ask-flow__wrong-slug-redirects": [
+          {
+            "request": "SERVER GET /{n}-{slug} -> 302",
+            "move": "all"
+          },
+          {
+            "request": "SERVER GET /{n}-{slug} -> 200 renders /WEB-INF/jsp/question/showQuestion.jsp",
+            "move": "all"
+          }
         ]
       },
       "covers": {
@@ -144,7 +162,7 @@
   },
   {
     "task_type": "decouple_slice",
-    "version": 6,
+    "version": 7,
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
@@ -171,7 +189,11 @@
         "ask-flow__question-creation",
         "ask-flow__question-without-watching",
         "ask-flow__removed-question-not-found",
-        "ask-flow__upvote-banner-for-idle-voter"
+        "ask-flow__upvote-banner-for-idle-voter",
+        "answer-flow__answer-appears",
+        "answer-flow__moderator-answers-own-question",
+        "ask-flow__question-shows-my-votes",
+        "ask-flow__wrong-slug-redirects"
       ],
       "routes": [
         "/sign-up",
@@ -212,6 +234,34 @@
           }
         ],
         "ask-flow__upvote-banner-for-idle-voter": [
+          {
+            "request": "SERVER GET /{n}-{slug} -> 200 renders /WEB-INF/jsp/question/showQuestion.jsp",
+            "move": "all"
+          }
+        ],
+        "answer-flow__answer-appears": [
+          {
+            "request": "SERVER GET /{n}-{slug} -> 200 renders /WEB-INF/jsp/question/showQuestion.jsp",
+            "move": "all"
+          }
+        ],
+        "answer-flow__moderator-answers-own-question": [
+          {
+            "request": "SERVER GET /{n}-{slug} -> 200 renders /WEB-INF/jsp/question/showQuestion.jsp",
+            "move": "all"
+          }
+        ],
+        "ask-flow__question-shows-my-votes": [
+          {
+            "request": "SERVER GET /{n}-{slug} -> 200 renders /WEB-INF/jsp/question/showQuestion.jsp",
+            "move": "all"
+          }
+        ],
+        "ask-flow__wrong-slug-redirects": [
+          {
+            "request": "SERVER GET /{n}-{slug} -> 302",
+            "move": "all"
+          },
           {
             "request": "SERVER GET /{n}-{slug} -> 200 renders /WEB-INF/jsp/question/showQuestion.jsp",
             "move": "all"

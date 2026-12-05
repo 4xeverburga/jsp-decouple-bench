@@ -1,0 +1,169 @@
+{
+  "sample": "mamute",
+  "case": "ask-flow__question-shows-my-votes",
+  "e2e": {
+    "routes": [
+      "/sign-up",
+      "/ask",
+      "/{onWhat}/{id}/comment",
+      "/logout",
+      "/login",
+      "/{type}/{id}/voto/positivo",
+      "/{question.id}-{sluggedTitle}"
+    ],
+    "locale": "en-US",
+    "timezone_id": "UTC",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "auth": "mixed",
+    "auth_notes": "The author signs up in-flow with fixed credentials and comments on its own question. The voter is the seeded moderator, credentials from the sample .env only.",
+    "credentials": "env:MAMUTE_ADMIN_USER,MAMUTE_ADMIN_PASSWORD",
+    "requires_db_reset": true,
+    "artifacts": [
+      "question_url",
+      "question_vote_marked",
+      "comment_vote_marked",
+      "dom_after"
+    ]
+  },
+  "db": {
+    "tables": [
+      {
+        "name": "Users",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt",
+          "lastUpvote",
+          "nameLastTouchedAt"
+        ]
+      },
+      {
+        "name": "LoginMethod",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "Question",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt",
+          "lastUpdatedAt"
+        ]
+      },
+      {
+        "name": "QuestionInformation",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt",
+          "ip"
+        ]
+      },
+      {
+        "name": "Tag",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt"
+        ]
+      },
+      {
+        "name": "QuestionInformation_Tag",
+        "key_columns": [
+          "QuestionInformation_id",
+          "tags_id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "Watcher",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt"
+        ]
+      },
+      {
+        "name": "Question_Watchers",
+        "key_columns": [
+          "Question_id",
+          "watchers_id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "Question_Interactions",
+        "key_columns": [
+          "Question_id",
+          "userInteractions_id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "ReputationEvent",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "date"
+        ]
+      },
+      {
+        "name": "Vote",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt",
+          "lastUpdatedAt"
+        ]
+      },
+      {
+        "name": "Question_Votes",
+        "key_columns": [
+          "Question_id",
+          "votes_id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "Comment",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt",
+          "lastUpdatedAt"
+        ]
+      },
+      {
+        "name": "Question_Comments",
+        "key_columns": [
+          "Question_id",
+          "comments_id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "Comment_Votes",
+        "key_columns": [
+          "Comment_id",
+          "votes_id"
+        ],
+        "ignore_columns": []
+      }
+    ],
+    "notes": "The moderator's two upvotes are arrange; the reload that follows is the act. The DOM marks an arrow as voted only from the votes showQuestion reads back (currentVote, commentsWithVotes), so the after-DOM carries the assertion. The author waits out InputManager.SPAM_TIME between asking and commenting. UserSession is excluded as auth plumbing."
+  }
+}
