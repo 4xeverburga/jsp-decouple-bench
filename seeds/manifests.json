@@ -149,6 +149,11 @@
             },
             "not_driven": {}
           }
+        },
+        "reaches": {
+          "org.mamute.controllers.QuestionController": [
+            "redirectToRightUrl"
+          ]
         }
       }
     },
@@ -281,6 +286,12 @@
             },
             "not_driven": {}
           }
+        },
+        "reaches": {
+          "org.mamute.controllers.QuestionController": [
+            "redirectToRightUrl",
+            "validate"
+          ]
         }
       }
     },
@@ -403,6 +414,24 @@
             },
             "not_driven": {}
           }
+        },
+        "reaches": {
+          "org.mamute.controllers.VoteController": [
+            "tryToVoteVotable",
+            "tryToRemoveVoteVotable"
+          ],
+          "org.mamute.model.vote.VotingMachine": [
+            "register",
+            "unRegister"
+          ],
+          "org.mamute.model.vote.MassiveVote": [
+            "shouldCountKarma",
+            "getVotesWith",
+            "isExpired"
+          ],
+          "org.mamute.controllers.RetrieveKarmaDownvote": [
+            "retrieveKarma"
+          ]
         }
       }
     },
@@ -473,6 +502,16 @@
             },
             "not_driven": {}
           }
+        },
+        "reaches": {
+          "org.mamute.dao.WatcherDAO": [
+            "addOrRemove",
+            "add",
+            "removeIfWatching",
+            "alreadyWatching",
+            "findByWatchableAndUser",
+            "findWatchable"
+          ]
         }
       }
     },
@@ -557,6 +596,11 @@
             },
             "not_driven": {}
           }
+        },
+        "reaches": {
+          "com.wxs.controller.AdminController": [
+            "getCourseCustomList"
+          ]
         }
       }
     },
@@ -655,7 +699,8 @@
             },
             "not_driven": {}
           }
-        }
+        },
+        "reaches": {}
       }
     },
     "scorers": [
@@ -744,6 +789,14 @@
             },
             "not_driven": {}
           }
+        },
+        "reaches": {
+          "com.wxs.controller.StudentController": [
+            "getStudentCourseCustom",
+            "getStudentCourseCustomList",
+            "getUserId",
+            "getUserName"
+          ]
         }
       }
     },
@@ -812,6 +865,14 @@
             },
             "not_driven": {}
           }
+        },
+        "reaches": {
+          "com.wxs.controller.StudentController": [
+            "getStudentCourseCustom",
+            "getStudentCourseCustomList",
+            "getUserId",
+            "getUserName"
+          ]
         }
       }
     },
@@ -880,6 +941,12 @@
             },
             "not_driven": {}
           }
+        },
+        "reaches": {
+          "com.wxs.controller.StudentController": [
+            "getUserId",
+            "getUserName"
+          ]
         }
       }
     },
@@ -974,6 +1041,14 @@
             },
             "not_driven": {}
           }
+        },
+        "reaches": {
+          "com.wxs.controller.StudentController": [
+            "getStudentCourseCustom",
+            "getStudentCourseCustomList",
+            "getUserId",
+            "getUserName"
+          ]
         }
       }
     },
@@ -1083,6 +1158,13 @@
             },
             "not_driven": {}
           }
+        },
+        "reaches": {
+          "com.wxs.controller.StudentController": [
+            "getStudentCourseCustom",
+            "getUserId",
+            "getUserName"
+          ]
         }
       }
     },
@@ -1166,6 +1248,12 @@
             },
             "not_driven": {}
           }
+        },
+        "reaches": {
+          "com.wxs.controller.TeacherController": [
+            "getStudentCourseCustom",
+            "getStudentCourseCustomList"
+          ]
         }
       }
     },
@@ -1663,6 +1751,33 @@
             },
             "not_driven": {}
           }
+        },
+        "reaches": {
+          "org.akaza.openclinica.control.submit.AddNewSubjectServlet": [
+            "mayProceed",
+            "createRuleSet",
+            "displaySubjects",
+            "getRuleSetDao",
+            "getRuleSetService",
+            "saveFieldNotes",
+            "setUpBeans"
+          ],
+          "org.akaza.openclinica.control.submit.ListStudySubjectsServlet": [
+            "mayProceed",
+            "createTable",
+            "getEventCRFDAO",
+            "getEventDefinitionCRFDAO",
+            "getStudyDAO",
+            "getStudyEventDAO",
+            "getStudyEventDefinitionDao",
+            "getStudyGroupClassDAO",
+            "getStudyGroupDAO",
+            "getStudyParameterValueDAO",
+            "getStudySubjectDAO",
+            "getSubjectDAO",
+            "getSubjectGroupMapDAO",
+            "setStudyParameterValueDAO"
+          ]
         }
       }
     },
@@ -2018,7 +2133,8 @@
             },
             "not_driven": {}
           }
-        }
+        },
+        "reaches": {}
       }
     },
     "scorers": [
@@ -2072,7 +2188,8 @@
               "activate": "reached only from the e-mail activation link; user.account.email.activation is false and the stack has no mail server"
             }
           }
-        }
+        },
+        "reaches": {}
       }
     },
     "scorers": [
@@ -2244,7 +2361,8 @@
             },
             "not_driven": {}
           }
-        }
+        },
+        "reaches": {}
       }
     },
     "scorers": [

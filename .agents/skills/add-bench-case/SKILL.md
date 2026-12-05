@@ -316,9 +316,18 @@ to drive it:
       "handlers": {"voteUp": "vote-flow__upvote-increments-count"},
       "not_driven": {"<handler>": "<why it cannot be reached here>"}
     }
+  },
+  "reaches": {
+    "org.mamute.controllers.VoteController": ["tryToVoteVotable"],
+    "org.mamute.model.vote.VotingMachine": ["register", "unRegister"]
   }
 }
 ```
+
+`reaches` is what mutation mutates beyond the handlers: the
+controller's helpers the slice's handlers call, followed transitively,
+and the service or DAO methods holding the slice's rule that no other
+route uses. `{}` when there is none; see `src/controls/README.md`.
 
 Every case also needs its `scope.trace` entry — the requests whose work
 must move, as `trace_similarity` sees them. Copy the labels from the

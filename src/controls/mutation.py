@@ -147,7 +147,7 @@ BOXING = re.compile(
 
 
 def generate(home: Path, app: Path, controllers: list[str]) -> list[dict]:
-    """Every mutant PIT makes of the controllers, with its exported class."""
+    """Every mutant PIT makes of the classes, with its exported class."""
     report = app.parent / "pit"
     shutil.rmtree(report, ignore_errors=True)
     entries = ["/app/classes", "/tools/test"]
@@ -370,17 +370,29 @@ def run(manifest: dict, cases: list[str], tree: Path) -> Path:
             entry = json.loads(row)
             done[entry["key"]] = entry
     claims = covers["controllers"]
+    wanted = {name: set(claim["slice"]) for name, claim in claims.items()}
+    for name, methods in covers["reaches"].items():
+        wanted.setdefault(name, set()).update(methods)
     home = tools()
     base, service = _base(slug, tree)
     app = out / "work" / "app"
     _webapp(base, next(iter(claims)), app)
-    generated = generate(home, app, list(claims))
-    slice_of = {name: claim["slice"] for name, claim in claims.items()}
+    generated = generate(home, app, list(wanted))
     found = [
         m for m in generated
-        if m["method"] in slice_of.get(m["controller"], [])
+        if m["method"] in wanted[m["controller"]]
     ]
-    by = {name: _covering(xmls, name) for name in claims}
+    barren = sorted(
+        f"{name}.{method}"
+        for name, methods in covers["reaches"].items()
+        for method in methods
+        if not any(m["controller"] == name and m["method"] == method
+                   for m in found)
+    )
+    if barren:
+        _say(f"no mutant in {', '.join(barren)}: a wrong name, or nothing "
+             f"PIT mutates")
+    by = {name: _covering(xmls, name) for name in wanted}
     for mutant in found:
         digest = hashlib.sha256(
             Path(mutant["class_file"]).read_bytes()
@@ -452,8 +464,8 @@ def _report(manifest: dict, results: list, total: int, out: Path) -> Path:
                    ensure_ascii=False) + "\n"
     )
     rows = [
-        [r["line"], r["method"], r["operator"], r["description"],
-         r["status"], r["by"] or "—"]
+        [r["controller"].rpartition(".")[2], r["line"], r["method"],
+         r["operator"], r["description"], r["status"], r["by"] or "—"]
         for r in sorted(results, key=lambda r: (r["controller"], r["line"]))
         if r["status"] != "killed"
     ]
@@ -470,8 +482,8 @@ def _report(manifest: dict, results: list, total: int, out: Path) -> Path:
             "Killed mutants are in report.json. Below, every other one: a "
             "survivor is a case still missing or an equivalent mutant.",
             "",
-            tabulate(rows, ["line", "method", "operator", "mutant",
-                            "status", "by"], tablefmt="github"),
+            tabulate(rows, ["class", "line", "method", "operator",
+                            "mutant", "status", "by"], tablefmt="github"),
             "",
         ]
     )

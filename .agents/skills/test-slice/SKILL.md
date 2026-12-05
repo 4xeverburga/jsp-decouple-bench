@@ -235,19 +235,25 @@ Record the coverage claim in the same entry's `scope.covers` (data only;
 it is the answer key's index and never reaches the agent):
 
 ```json
-"scope": {
-  "cases": ["..."],
-  "routes": ["..."],
-  "covers": {
-    "controller": "br.com.caelum.vraptor.controller.VoteController",
-    "handlers": {
-      "tryToVoteVotable": "vote-flow__upvote-increments-count",
-      "tryToRemoveVoteVotable": "vote-flow__downvote-increments-count"
-    },
-    "not_driven": {"<handler>": "<why it cannot be reached here>"}
+"covers": {
+  "controllers": {
+    "org.mamute.controllers.VoteController": {
+      "slice": ["voteUp", "voteDown", "voteUpRemoval", "voteDownRemoval"],
+      "handlers": {"voteUp": "vote-flow__upvote-increments-count"},
+      "not_driven": {"<handler>": "<why it cannot be reached here>"}
+    }
+  },
+  "reaches": {
+    "org.mamute.controllers.VoteController": ["tryToVoteVotable"],
+    "org.mamute.model.vote.VotingMachine": ["register", "unRegister"]
   }
 }
 ```
+
+`reaches` is what mutation mutates beyond the handlers: the
+controller's helpers the slice's handlers call, followed transitively,
+and the service or DAO methods holding the slice's rule that no other
+route uses. `{}` when there is none; see `src/controls/README.md`.
 
 ### 9. Prove the case can fail (sensitivity)
 

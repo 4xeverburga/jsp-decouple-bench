@@ -33,10 +33,23 @@ slice and which case is meant to drive each:
         "handlers":   {"voteUp": "vote-flow__upvote-increments-count"},
         "not_driven": {"activate": "why no flow can reach it here"}
       }
+    },
+    "reaches": {
+      "org.mamute.controllers.VoteController": ["tryToVoteVotable"],
+      "org.mamute.model.vote.VotingMachine": ["register", "unRegister"]
     }
   }
 }
 ```
+
+`reaches` names the code the slice's handlers run that the ask moves
+with them: the controller's own helpers they call (found by reading
+their bodies, transitively), and the service or DAO methods where the
+slice's rule lives when no other route uses them. It is required, `{}`
+when there is none. It is not part of handler coverage, since no route
+lands on it; it widens what mutation mutates. Without it, vote-flow's
+mutants were the four one-line handlers, and the 409 of
+`tryToVoteVotable` and the whole of `VotingMachine` went unmeasured.
 
 `slice` is what the manifest's ask moves behind the backend, read from
 its prompt and not from its cases, so a slice handler no case drives
@@ -115,11 +128,12 @@ case is a browser flow and a row delta against an app in another one.
 1. **Base.** The pinned tree is built once and its image tagged.
 2. **Mutants.** The deployed `WEB-INF/classes` and `WEB-INF/lib` are
    copied out of that image, and PIT's command line, in its own image
-   (`PIT_IMAGE`), mutates the manifest's controllers with
+   (`PIT_IMAGE`), mutates the manifest's controllers and reached classes with
    `PIT_MUTATORS` and exports each mutant's class (`+EXPORT`). PIT will
    not run without a test, so a placeholder that touches nothing is
    given: every mutant comes out unexercised, and is exported as is.
-   Mutants outside the slice's methods are dropped, and so are removed
+   Mutants outside the slice's methods and those `reaches` names are
+   dropped, and so are removed
    boxing calls (`Integer::valueOf`), the compiler's glue rather than
    anyone's code; PIT already leaves logging calls alone.
 3. **Grading.** Each mutant becomes a two-line image over the base: its
