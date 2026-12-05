@@ -188,16 +188,19 @@ solve and manifest: gates, cases passed, solve time, turns, tokens, diff
 size), `cases.csv` (every case's verdict), `profiles.csv` (per manifest
 and profile), `gate.png`, and each cost as a violin and as a box,
 `<cost>-violin.png` and `<cost>-box.png`; a figure draws only solves
-that passed or failed. `tasks/<manifest>/` holds the same CSVs and
-figures for each task. The sample level draws `solve-time` and
-`output-tokens`; `diff-lines` is drawn per task only, because a diff's
-size is set by what the task asks. Each case's verdict is its latest,
-scorer by scorer, at the highest manifest version it was scored on,
-whichever judge gave it: a score of one scorer or a few cases refines
-the full one instead of hiding it. The judge and the version are
-columns, not filters; which runs are comparable is the reader's call. A
-case never graded is `missing` and one in error is `error`; neither
-counts as a pass or a fail.
+that passed or failed. `matrix-solve-time.png` and
+`matrix-output-tokens.png` (with `matrix.csv`) set each profile against
+each other: row over column, the ratio of their median costs over passed
+solves, a geometric mean across the tasks both passed.
+`tasks/<manifest>/` holds the same CSVs and figures for each task. The
+sample level draws `solve-time` and `output-tokens`; `diff-lines` is
+drawn per task only, because a diff's size is set by what the task asks.
+Each case's verdict is its latest, scorer by scorer, at the highest
+manifest version it was scored on, whichever judge gave it: a score of
+one scorer or a few cases refines the full one instead of hiding it. The
+judge and the version are columns, not filters; which runs are
+comparable is the reader's call. A case never graded is `missing` and
+one in error is `error`; neither counts as a pass or a fail.
 
 ## Running side by side
 

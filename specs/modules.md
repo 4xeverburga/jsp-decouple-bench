@@ -222,6 +222,17 @@ changes for one case. Credentials are read from
 the environment, never written in a case or a flow; `cli.capture` and
 `cli.score` inject the sample's `env/.env` into the process.
 
+A case and its golden, once scored, are never edited. One may be deleted
+(git keeps it) once newer cases check everything it checks, final rows
+included. Every addition is a new case with its own `capture`, and the
+manifest's `version` is bumped, so a score of an earlier version is never
+read as one of the later. A `seed.sql` writes only what the app's own
+pages, or a user reaching that state without help, would write. A slice
+branch is left without a case only when the app cannot reach it from a
+state it produces itself (a null check on an orphaned row, a `catch` for
+an infrastructure failure, a refusal the page's own script prevents);
+hard to reach is not a reason.
+
 ## `samples/<slug>/env/`
 
 The stack is the bench's, never the tree's: the agent gets a checkout with no

@@ -16,7 +16,7 @@ from statistics import median
 
 from src.core.seeds import manifests
 
-from . import diffstat, figures
+from . import diffstat, figures, matrix
 from .logs import Phase, explanation, phases, samples, verdict
 
 SCORERS = {
@@ -100,6 +100,10 @@ PROFILE_COLUMNS = [
 # per task only.
 SAMPLE_COSTS = ["solve-time", "output-tokens"]
 TASK_COSTS = ["solve-time", "output-tokens", "diff-lines"]
+MATRIX_METRICS = [
+    ("solve-time", "solve_working_s", "solve time"),
+    ("output-tokens", "output_tokens", "output tokens"),
+]
 USAGE = {
     "input_tokens": "input_tokens",
     "input_tokens_cache_read": "cache_read_tokens",
@@ -169,6 +173,7 @@ def _publish(
     _write(target / "cases.csv", CASE_COLUMNS, case_rows)
     _write(target / "profiles.csv", PROFILE_COLUMNS, _profiles(solve_rows))
     figures.draw(solve_rows, target, title, costs)
+    matrix.draw(solve_rows, target, title, MATRIX_METRICS)
 
 
 def _records(solves: Path) -> dict[str, dict]:
