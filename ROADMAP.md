@@ -5,12 +5,43 @@ What is done, what is next, and what is parked. Decisions of record live in
 
 ## Next
 
-1. **More solves per model and task, so the report can be trusted.**
+1. **Mutation on every slice manifest — before any solve or score on
+   it.** Coverage is met on all 14 `decouple_slice` manifests; mutation
+   (≥ 80% of non-equivalent slice mutants killed, report in
+   `samples/<sample>/mutation/`) on 5:
+
+   | manifest | killed |
+   |---|---|
+   | mamute `answer-flow` v9 | 57/65 (88%) |
+   | mamute `ask-flow` v7 | 61/72 (85%) |
+   | online-study-system `out-course-flow` v4 | 11/11 (100%) |
+   | online-study-system `recharge-flow` v4 | 13/14 (93%) |
+   | online-study-system `select-course-flow` v6 | 13/15 (87%) |
+
+   Left: mamute `vote-flow`, `watch-flow`; online-study-system
+   `admin-course-flow`, `admin-student-flow`, `admin-teacher-flow`,
+   `exam-flow`, `study-flow`, `teacher-mark-flow`; openclinica
+   `subject-flow`.
+   - **below the controller**: `vote-flow`'s rule lives in
+     `VotingMachine` and `watch-flow`'s toggle in
+     `WatcherDAO.addOrRemove`, so mutating only their controllers gives
+     6 and 2 mutants and says little. Their slice has to reach the
+     service and DAO before their number means anything;
+   - **`subject-flow`** has about 300 slice mutants and a build of
+     minutes: it grades `MUTATION_SAMPLE` of them, so quote the sample
+     and its interval, not a bare percentage;
+   - survivors already read and still open, cheap first: mamute
+     `ask-flow` an illegal tag (`c#`, kills L175) and "receive all
+     updates" in the profile (L188); `answer-flow`/`ask-flow`
+     attachments (L164, L179, L86).
+
+2. **More solves per model and task, so the report can be trusted.**
    `main.py report` draws pass rates, cost distributions and pairwise
    cost matrices per sample and per task, but today a model has one or
    two solves on a task, and a cell of the matrix rests on a single pair.
    Target: at least three solves per (profile, task) on the manifests a
-   result is quoted on, all scored at the manifest's current version.
+   result is quoted on, all scored at the manifest's current version,
+   and only on manifests that passed item 1.
    - Compare models on one agent: `react` for every model, so a gap is
      the model's and not the harness's. `react-claude-sonnet-55-medium`
      exists and has never solved; an Opus react profile does not exist.
@@ -24,7 +55,7 @@ What is done, what is next, and what is parked. Decisions of record live in
    - A no-op of the sample is scored beside every batch: parity green,
      trace red, or nothing in the batch is quoted.
 
-2. **Calibrate the `trace_similarity` judge.** Every sample now has its
+3. **Calibrate the `trace_similarity` judge.** Every sample now has its
    bases and the scorer on its flow manifests. Remaining:
    - the same verdicts from two `score_profiles` on the same trees, and a few
      doctored trees (a write left on the page side, a hop that only reads)
@@ -39,7 +70,7 @@ What is done, what is next, and what is parked. Decisions of record live in
      `4cb831c8` (`save-exam-marks-has-exam`). Re-judge both with
      `judge-claude-haiku-5.5-high` before quoting a trace verdict, and
      tell the judge that fewer reads is not a crossed boundary.
-3. **Re-score every run scored before the port fix.** Until then a
+4. **Re-score every run scored before the port fix.** Until then a
    scoring stack listened on 8080 inside and a free port outside, so a
    self-call built from the request's address (`getServerPort()`, the
    `Host` header, which most agents use) hit a dead port. DeepSeek's
@@ -50,9 +81,11 @@ What is done, what is next, and what is parked. Decisions of record live in
    DeepSeek's six mamute trees self-call through `getServerPort()` or the
    `Host` header.
    Re-scoring with `judge-claude-haiku-5.5-high` at each manifest's
-   current version: mamute's 20 solves and its no-op started 2026-12-05;
-   online-study-system and openclinica follow.
-4. **Prove the other CLI agents.** `opencode` 1.19.5 (DeepSeek V4.1 Flash,
+   current version, a manifest only once its mutation report passes
+   (item 1). Mamute's was stopped on 2026-12-05 for that reason, after
+   its no-op on all five manifests (parity green, trace red) and three
+   solves.
+5. **Prove the other CLI agents.** `opencode` 1.19.5 (DeepSeek V4.1 Flash,
    GLM 5.3 Flash), `claude` 2.1.311 (Opus 5.5, Sonnet 5.5) and native `react`
    have finished solves here; `codex` and `gemini` are registered in
    `src/harness/agents/registry.py` and have never run.

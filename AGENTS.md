@@ -15,7 +15,7 @@ this file is not for you.
 | the values of those parameters | `bench.env` (untracked, from `bench.env.example`) |
 | the bench's own logic: stacks, plays, goldens, deltas, spans | `src/core/` |
 | its Inspect adapter: CLI, replay solver, scorers | `src/harness/` |
-| how strong the cases are, measured out of band | `src/controls/` |
+| how strong the cases are, measured out of band | `src/controls/` (method), `samples/<sample>/{coverage,mutation}/` (reports) |
 | agents the solve can run | `src/harness/agents/` |
 | who solves a run: agent, its pin, the model that answers, its effort | a `solve_profiles` entry in `tasks-config.yaml` |
 | who judges the spans: the model `trace_similarity` asks, its effort | a `score_profiles` entry in `tasks-config.yaml` |
@@ -159,7 +159,8 @@ repository, as `task` does) and, like scoring, gives each case's stack a
 free port of its own.
 
 There is no Makefile and nothing is built: `main.py` is the whole command
-line (`task`, `score`, `capture`, `report`, `manifests`) and also the
+line (`task`, `score`, `capture`, `coverage`, `mutation`, `report`,
+`manifests`) and also the
 file Inspect loads (`inspect eval main.py@<task type>`). Scoring prints its progress as
 `[stack]` lines; a first build of a sample is minutes long.
 
@@ -278,6 +279,10 @@ places together.
 
 ## Before a score is quoted
 
+- The manifest has a mutation report in `samples/<sample>/mutation/` with
+  at least 80% of its non-equivalent slice mutants killed. A pass on
+  cases of unmeasured power says nothing; measure the cases before
+  spending a solve or a score on them.
 - On a no-op run parity must be green. If it is red, the source or the
    environment is wrong and no score on it means anything.
 - read the trace: what the agent actually read, and whether any path left its
