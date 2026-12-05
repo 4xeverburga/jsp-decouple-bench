@@ -120,7 +120,11 @@ def report(logs: Path, solves: Path, out: Path, sample: str) -> Path:
             solved[phase.run] = phase
     verdicts = _case_verdicts(found)
     current = {
-        m["name"]: {"version": m["version"], "cases": m["scope"]["cases"]}
+        m["name"]: {
+            "version": m["version"],
+            "cases": m["scope"]["cases"],
+            "scorers": m["scorers"],
+        }
         for m in manifests()
         if m["sample"] == sample
     }
@@ -225,7 +229,10 @@ def _graded(
     if not by_scorer:
         return row, []
     cases, gates, errors = [], [], 0
+    expected = current.get(manifest)
     for scorer, short in SHORT.items():
+        if expected and SCORERS[scorer] not in expected["scorers"]:
+            continue
         versions = by_scorer.get(scorer)
         if not versions:
             gates.append("missing")
@@ -253,7 +260,6 @@ def _graded(
                     "explanation": seen["explanation"],
                 }
             )
-        expected = current.get(manifest)
         if expected and expected["version"] == version:
             tally["missing"] = len(set(expected["cases"]) - set(graded))
         row[f"{short}_gate"] = _gate(tally)
