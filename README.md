@@ -94,7 +94,7 @@ uv run python main.py manifests                          # what can run
 uv run python main.py task --manifest 3 \
     --profile opencode-v1-deepseek-flash-medium          # prints run: <id>
 uv run python main.py score --manifest 3 --run <id> \
-    --score-profile judge-claude-opus-5.5-high
+    --score-profile judge-claude-haiku-5.5-high
 
 uv run inspect view --log-dir out/evals                  # read it
 ```

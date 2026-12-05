@@ -17,7 +17,7 @@ cases they are graded on, so one sample per case serves either.
 
     inspect eval main.py@oneshot_decoupling \
         -T manifest_id=14 -T phase=score -T run=<id> \
-        -T profile=judge-claude-opus-5.5-high --model mockllm/model
+        -T profile=judge-claude-haiku-5.5-high --model mockllm/model
 
 `profile` is the profile of the phase that runs. In a solve it names a
 `solve_profiles` entry of `tasks-config.yaml`: who solves, and the model that

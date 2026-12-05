@@ -50,7 +50,7 @@ print(solves.rebuild('<run_id>', Path('../mamute').resolve()))")
 set -a; . samples/mamute/env/.env; set +a   # the sample's credentials
 uv run inspect eval main.py@decouple_slice \
   -T manifest_id=3 -T phase=score -T run=<run_id> \
-  -T profile=judge-claude-opus-5.5-high \
+  -T profile=judge-claude-haiku-5.5-high \
   --model mockllm/model --max-samples 4 --metadata attempt=$(uuidgen)
 ```
 

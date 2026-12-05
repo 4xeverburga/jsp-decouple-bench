@@ -99,7 +99,7 @@ export BENCH_CHECKOUT=/abs/checkout
 uv run python main.py task --manifest 3 \
     --profile opencode-v1-deepseek-flash-medium      # prints run: <id>
 uv run python main.py score --manifest 3 --run <id> \
-    --score-profile judge-claude-opus-5.5-high
+    --score-profile judge-claude-haiku-5.5-high
 ```
 
 `--profile` is required and names a `solve_profiles` entry of
