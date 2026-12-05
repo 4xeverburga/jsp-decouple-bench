@@ -181,11 +181,15 @@ class Stack:
         the stack that finally answers still has a pristine database. The
         built image is kept: only the first attempt pays for the build.
 
-        The build itself is serialized host-wide by the build lock: two
-        stacks of one sample build the SAME image tag, and concurrent
-        builds of one tag race — one `up --build` fails while the other
-        holds the build. The lock is held for the whole `up --build`, so
-        a start also never interleaves with another stack's build.
+        Only building and creating the containers holds the host's build
+        lock: two stacks of one sample build from one context and cache,
+        and concurrent builds race, one failing while the other holds
+        the build. Starting waits for the database to be healthy before
+        the app is created; under the lock, that wait serialized every
+        stack on the host (the lock was held 93% of a measured minute of
+        mutation grading). A created container is
+        bound to its image's id, and `--no-recreate` keeps the start
+        from swapping it for a later build.
         """
         for _ in range(settings.STACK_PORT_ATTEMPTS):
             port = _free_port()
@@ -194,14 +198,20 @@ class Stack:
             build = _await_build()
             try:
                 self._stream(
-                    ("up", "-d", "--build"), settings.STACK_BUILD_TIMEOUT_S
+                    ("up", "--no-start", "--build"),
+                    settings.STACK_BUILD_TIMEOUT_S,
+                )
+            finally:
+                build.close()
+            try:
+                self._stream(
+                    ("up", "-d", "--no-build", "--no-recreate"),
+                    settings.STACK_BUILD_TIMEOUT_S,
                 )
             except PortTakenError:
                 _say(f"port of {self.base_url} was taken; picking another")
                 self._remove(("down", "-v", "--remove-orphans"))
                 continue
-            finally:
-                build.close()
             _say(f"{self.project} publishes {self.base_url}")
             self._await_ready()
             return

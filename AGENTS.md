@@ -234,10 +234,11 @@ a capture can share a host:
 - the build is serialized host-wide by one more `flock`,
   `out/locks/build.lock`: two stacks of one sample build the SAME image
   tag, and concurrent builds of one tag race — one `compose up --build`
-  fails while the other holds the build. The lock is held for the whole
-  `up --build`, so a start never interleaves with another stack's build
-  either; builds of different samples queue behind it too, which costs
-  minutes only on a cold cache;
+  fails while the other holds the build. The lock covers the build and
+  the creation of the containers (`up --no-start --build`), not the
+  start: waiting for the database to turn healthy happens outside it, so
+  stacks boot side by side. Builds of different samples queue behind it
+  too, which costs minutes only on a cold cache;
 - one score replays `SCORE_MAX_SAMPLES` cases at once;
 - the driver finds each `inspect eval`'s log by an `attempt` id it writes
   to the log's eval metadata, never by run and phase, which every score of
