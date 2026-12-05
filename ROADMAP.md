@@ -6,33 +6,36 @@ What is done, what is next, and what is parked. Decisions of record live in
 ## Next
 
 1. **Mutation on every slice manifest — before any solve or score on
-   it.** Coverage is met on all 14 `decouple_slice` manifests; mutation
-   (≥ 80% of non-equivalent slice mutants killed, report in
-   `samples/<sample>/mutation/`) on 5:
+   it.** Coverage is met on all 14 `decouple_slice` manifests. Mutation
+   (≥ 80% of non-equivalent mutants killed, report in
+   `samples/<sample>/mutation/`) now mutates the slice's handlers and
+   what `scope.covers.reaches` names: their helpers, and the service or
+   DAO methods holding the slice's rule. Met on 9, all of
+   online-study-system:
 
    | manifest | killed |
    |---|---|
-   | mamute `answer-flow` v9 | 57/65 (88%) |
-   | mamute `ask-flow` v7 | 61/72 (85%) |
-   | online-study-system `out-course-flow` v4 | 11/11 (100%) |
-   | online-study-system `recharge-flow` v4 | 13/14 (93%) |
-   | online-study-system `select-course-flow` v6 | 13/15 (87%) |
+   | `admin-course-flow` v6 | 28/31 (90%) |
+   | `admin-student-flow` v6 | 35/38 (92%) |
+   | `admin-teacher-flow` v1 | 45/46 (98%) |
+   | `exam-flow` v5 | 42/42 (100%) |
+   | `out-course-flow` v4 | 30/30 (100%) |
+   | `recharge-flow` v4 | 20/21 (95%) |
+   | `select-course-flow` v6 | 44/46 (96%) |
+   | `study-flow` v5 | 45/47 (96%) |
+   | `teacher-mark-flow` v5 | 35/38 (92%) |
 
-   Left: mamute `vote-flow`, `watch-flow`; online-study-system
-   `admin-course-flow`, `admin-student-flow`, `admin-teacher-flow`,
-   `exam-flow`, `study-flow`, `teacher-mark-flow`; openclinica
-   `subject-flow`.
-   - **below the controller**: `vote-flow`'s rule lives in
-     `VotingMachine` and `watch-flow`'s toggle in
-     `WatcherDAO.addOrRemove`, so mutating only their controllers gives
-     6 and 2 mutants and says little. Their slice has to reach the
-     service and DAO before their number means anything;
-   - **`subject-flow`** has about 300 slice mutants and a build of
-     minutes: it grades `MUTATION_SAMPLE` of them, so quote the sample
-     and its interval, not a bare percentage;
-   - survivors already read and still open, cheap first: mamute
-     `ask-flow` an illegal tag (`c#`, kills L175) and "receive all
-     updates" in the profile (L188); `answer-flow`/`ask-flow`
+   Left: mamute `answer-flow` and `ask-flow` (88% and 85% before
+   `reaches` added their helpers), `vote-flow` (now with
+   `VotingMachine`, `MassiveVote`, `RetrieveKarmaDownvote`) and
+   `watch-flow` (now with `WatcherDAO`); openclinica `subject-flow`.
+   - **`subject-flow`** has about 1,000 mutants with `reaches` and a
+     build of minutes: it grades `MUTATION_SAMPLE` of them, so quote the
+     sample and its interval, not a bare percentage;
+   - survivors read and still open, cheap first: online-study-system
+     `select-course-flow` a balance exactly equal to the price (L185);
+     mamute `ask-flow` an illegal tag (`c#`, kills L175) and "receive
+     all updates" in the profile (L188); `answer-flow`/`ask-flow`
      attachments (L164, L179, L86).
 
 2. **More solves per model and task, so the report can be trusted.**
