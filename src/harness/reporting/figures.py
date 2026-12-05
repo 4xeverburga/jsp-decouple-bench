@@ -1,7 +1,9 @@
-"""Two figures per sample: how often each profile passed, and at what cost.
+"""Two figures of one sample: how often each profile passed, at what cost.
 
-Fixtures are left out: they are controls, not solvers. Pass and fail are
-told apart by fill, not by color, so the dots read in grayscale too.
+Only pass and fail count toward a rate: a verdict missing or in error was
+not measured. Fixtures are left out: they are controls, not solvers. Pass
+and fail are told apart by fill, not by color, so the dots read in
+grayscale too.
 """
 
 from collections import defaultdict
@@ -23,14 +25,12 @@ EFFORT = [
 ]
 
 
-def draw(rows: list[dict], target: Path, judge: str) -> None:
-    by_sample = defaultdict(list)
-    for row in rows:
-        if not row["profile"].startswith("fixture"):
-            by_sample[row["sample"]].append(row)
-    for sample, group in sorted(by_sample.items()):
-        _gate(group, target / f"{sample}-gate.png", sample, judge)
-        _effort(group, target / f"{sample}-effort.png", sample, judge)
+def draw(rows: list[dict], target: Path, sample: str) -> None:
+    solvers = [r for r in rows if not r["profile"].startswith("fixture")]
+    if not solvers:
+        return
+    _gate(solvers, target / "gate.png", sample)
+    _effort(solvers, target / "effort.png", sample)
 
 
 def _style(ax) -> None:
@@ -42,7 +42,7 @@ def _style(ax) -> None:
     ax.set_axisbelow(True)
 
 
-def _gate(rows: list[dict], path: Path, sample: str, judge: str) -> None:
+def _gate(rows: list[dict], path: Path, sample: str) -> None:
     tally = defaultdict(lambda: [0, 0])
     for row in rows:
         if row.get("gate") in ("pass", "fail"):
@@ -70,7 +70,7 @@ def _gate(rows: list[dict], path: Path, sample: str, judge: str) -> None:
     _style(ax)
     ax.tick_params(axis="y", colors=INK)
     fig.suptitle(
-        f"{sample}: solves passing every gate, scored by {judge}",
+        f"{sample}: solves passing every gate",
         x=0.01,
         ha="left",
         color=INK,
@@ -81,7 +81,7 @@ def _gate(rows: list[dict], path: Path, sample: str, judge: str) -> None:
     plt.close(fig)
 
 
-def _effort(rows: list[dict], path: Path, sample: str, judge: str) -> None:
+def _effort(rows: list[dict], path: Path, sample: str) -> None:
     profiles = sorted({row["profile"] for row in rows})
     fig, axes = plt.subplots(
         1,
@@ -141,12 +141,12 @@ def _effort(rows: list[dict], path: Path, sample: str, judge: str) -> None:
             markersize=7,
             markerfacecolor="white",
             markeredgecolor=MUTED,
-            label="error / not scored",
+            label="error / incomplete / not scored",
         ),
     ]
     fig.legend(handles=handles, loc="upper right", frameon=False, ncol=3)
     fig.suptitle(
-        f"{sample}: what each solve cost, scored by {judge}",
+        f"{sample}: what each solve cost",
         x=0.01,
         ha="left",
         color=INK,

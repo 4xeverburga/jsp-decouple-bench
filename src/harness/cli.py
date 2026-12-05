@@ -487,7 +487,7 @@ def _score_verb(args: argparse.Namespace) -> None:
 
 def _report_verb(args: argparse.Namespace) -> None:
     target = reporting.report(
-        Path(args.logs), settings.SOLVES, settings.REPORTS, args.score_profile
+        Path(args.logs), settings.SOLVES, settings.REPORTS, args.sample
     )
     print(f"report: {target}")
 
@@ -592,13 +592,11 @@ def _parser() -> argparse.ArgumentParser:
 
     reported = verbs.add_parser(
         "report",
-        help="CSVs and figures of every solve, as one judge scored it",
+        help="CSVs and figures of every solve of one sample",
     )
     reported.set_defaults(handler=_report_verb)
     reported.add_argument(
-        "--score-profile",
-        required=True,
-        help="whose verdicts to report: a score_profiles entry",
+        "--sample", required=True, help="a sample slug of samples.json"
     )
     reported.add_argument(
         "--logs", default=str(settings.LOGS), help="Inspect log dir"

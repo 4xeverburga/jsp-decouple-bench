@@ -22,6 +22,7 @@ FAILED = "I"
 class Phase:
     path: Path
     run: str
+    sample: str
     phase: str
     profile: str
     manifest: str
@@ -54,6 +55,7 @@ def phases(logs: Path) -> list[Phase]:
             Phase(
                 path=path,
                 run=run,
+                sample=meta.get("sample", ""),
                 phase=args.get("phase", ""),
                 profile=args.get("profile") or "",
                 manifest=meta.get("manifest", ""),

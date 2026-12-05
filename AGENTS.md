@@ -182,15 +182,17 @@ two scores of one run apart. The viewer is read-only over the log: the
 score it shows is the one written last, so re-run `score` rather than
 expect the number to refresh.
 
-To compare solvers, `python main.py report --score-profile NAME` writes
-`out/reports/<NAME>/` (`settings.REPORTS`): `solves.csv` (one row per
+To compare solvers, `python main.py report --sample SLUG` writes
+`out/reports/<SLUG>/` (`settings.REPORTS`): `solves.csv` (one row per
 solve and manifest: gates, cases passed, solve time, turns, tokens, diff
-size), `cases.csv` (every case's verdict), `profiles.csv` (per sample,
-manifest and profile) and two figures per sample. A row is that judge's
-latest successful score of the run; a solve it has not scored yet keeps a
-row with empty verdicts, and a case it never graded is `error`, never a
-fail. Keep `scored_version` in view: rows scored against an older
-manifest are not comparable with today's.
+size), `cases.csv` (every case's verdict), `profiles.csv` (per manifest
+and profile), `gate.png` and `effort.png`. Each case's verdict is its
+latest, scorer by scorer, at the highest manifest version it was scored
+on, whichever judge gave it: a score of one scorer or a few cases refines
+the full one instead of hiding it. The judge and the version are columns,
+not filters; which runs are comparable is the reader's call. A case never
+graded is `missing` and one in error is `error`; neither counts as a pass
+or a fail.
 
 ## Running side by side
 
