@@ -95,6 +95,11 @@ PROFILE_COLUMNS = [
     "median_total_tokens",
     "median_diff_lines",
 ]
+# A diff's size depends on what the task asks for: whole-app and one flow
+# on one chart compare the tasks, not the solvers. So diff size is drawn
+# per task only.
+SAMPLE_COSTS = ["solve-time", "output-tokens"]
+TASK_COSTS = ["solve-time", "output-tokens", "diff-lines"]
 USAGE = {
     "input_tokens": "input_tokens",
     "input_tokens_cache_read": "cache_read_tokens",
@@ -140,12 +145,30 @@ def report(logs: Path, solves: Path, out: Path, sample: str) -> Path:
             case_rows.extend(cases)
 
     target = out / sample
+    _publish(target, sample, solve_rows, case_rows, SAMPLE_COSTS)
+    for manifest in sorted({row["manifest"] for row in solve_rows}):
+        _publish(
+            target / "tasks" / manifest,
+            f"{sample} / {manifest}",
+            [r for r in solve_rows if r["manifest"] == manifest],
+            [c for c in case_rows if c["manifest"] == manifest],
+            TASK_COSTS,
+        )
+    return target
+
+
+def _publish(
+    target: Path,
+    title: str,
+    solve_rows: list[dict],
+    case_rows: list[dict],
+    costs: list[str],
+) -> None:
     target.mkdir(parents=True, exist_ok=True)
     _write(target / "solves.csv", SOLVE_COLUMNS, solve_rows)
     _write(target / "cases.csv", CASE_COLUMNS, case_rows)
     _write(target / "profiles.csv", PROFILE_COLUMNS, _profiles(solve_rows))
-    figures.draw(solve_rows, target, sample)
-    return target
+    figures.draw(solve_rows, target, title, costs)
 
 
 def _records(solves: Path) -> dict[str, dict]:

@@ -1,4 +1,5 @@
-"""Figures of one sample: how often each profile passed, at what cost.
+"""Figures of a sample or one of its tasks: how often each profile
+passed, and at what cost.
 
 Each cost is drawn twice, as a violin and as a box, in separate files: the
 box reads with two solves, the violin only once there are enough to have
@@ -30,7 +31,7 @@ EFFORT = [
 MEASURED = ("pass", "fail")
 
 
-def draw(rows: list[dict], target: Path, sample: str) -> None:
+def draw(rows: list[dict], target: Path, title: str, costs: list[str]) -> None:
     solvers = [
         r
         for r in rows
@@ -38,13 +39,15 @@ def draw(rows: list[dict], target: Path, sample: str) -> None:
     ]
     if not solvers:
         return
-    _gate(solvers, target / "gate.png", sample)
+    _gate(solvers, target / "gate.png", title)
     for name, column, label, scale in EFFORT:
+        if name not in costs:
+            continue
         for kind in ("violin", "box"):
             _distribution(
                 solvers,
                 target / f"{name}-{kind}.png",
-                sample,
+                title,
                 column,
                 label,
                 scale,
@@ -61,7 +64,7 @@ def _style(ax) -> None:
     ax.set_axisbelow(True)
 
 
-def _gate(rows: list[dict], path: Path, sample: str) -> None:
+def _gate(rows: list[dict], path: Path, title: str) -> None:
     tally = defaultdict(lambda: [0, 0])
     for row in rows:
         if row.get("gate") in ("pass", "fail"):
@@ -89,7 +92,7 @@ def _gate(rows: list[dict], path: Path, sample: str) -> None:
     _style(ax)
     ax.tick_params(axis="y", colors=INK)
     fig.suptitle(
-        f"{sample}: solves passing every gate",
+        f"{title}: solves passing every gate",
         x=0.01,
         ha="left",
         color=INK,
@@ -103,7 +106,7 @@ def _gate(rows: list[dict], path: Path, sample: str) -> None:
 def _distribution(
     rows: list[dict],
     path: Path,
-    sample: str,
+    title: str,
     column: str,
     label: str,
     scale: float,
@@ -137,7 +140,7 @@ def _distribution(
     _style(ax)
     fig.legend(handles=_legend(), loc="upper right", frameon=False, ncol=2)
     fig.suptitle(
-        f"{sample}: {label} per solve",
+        f"{title}: {label} per solve",
         x=0.01,
         ha="left",
         color=INK,

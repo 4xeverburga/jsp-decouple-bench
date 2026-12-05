@@ -27,7 +27,8 @@ jsp-decouple-bench/
 │   ├── evals/               # Inspect logs
 │   ├── traces/<slug>/       # a case's spans, taken before `down -v`
 │   ├── evidence/<slug>/     # a failing case's screenshot
-│   └── reports/<sample>/    # CSVs and figures, from `main.py report`
+│   └── reports/<sample>/    # CSVs and figures, from `main.py report`,
+│                            # and the same per task in tasks/<manifest>/
 └── src/
     ├── core/                # the bench's own logic; never imports Inspect
     │   ├── cases/           # play a case, snapshot its rows, the delta
