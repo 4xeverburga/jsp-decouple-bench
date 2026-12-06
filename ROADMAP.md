@@ -80,6 +80,20 @@ What is done, what is next, and what is parked. Decisions of record live in
    - `changed` cannot tell a fix from a regression at the same spot;
      read the diff before quoting one as a fix.
 
+5. **One `inspect eval` per phase, for outside researchers.** The
+   tasks are ordinary Inspect tasks, but a hand-run solve has to
+   prepare what the driver prepares: a run id, a workspace cut from the
+   pin, `BENCH_SAMPLE_ENV`, `SOLVE_ROOT`, the profile's credentials; a
+   hand-run score a rebuilt tree, the sample's `.env`, and the
+   `scorers` and `cases` lists (`specs/behavior.md`, "By hand"). Move
+   that into the tasks so `inspect eval main.py@decouple_slice -T
+   manifest_id=N -T phase=solve -T profile=P` is the whole command.
+   Open: the first build of the solve image inside the sandbox's
+   startup timeout; removing the root-owned residue after the sandbox
+   is gone; no tree cut when Inspect only lists the tasks; `scorers`
+   and `cases` falling back to the manifest's lists is an exception to
+   rule 10 and has to be written as one.
+
 ## Parked
 
 - **More than one host.** Since the build lock covers only the build
