@@ -28,14 +28,16 @@ What is done, what is next, and what is parked. Decisions of record live in
    mamute, with `reaches`: `answer-flow` v9 64/72 (89%), `ask-flow` v7
    69/82 (84%), `watch-flow` v5 37/40 (92%, `WatcherDAO` mutated).
 
-   Left: mamute `vote-flow` (69% of 150 with `VotingMachine`,
-   `MassiveVote` and `RetrieveKarmaDownvote`; v7 adds five cases for
-   the massive-vote limit, a down-to-up switch, the upvote banner and
-   the karma a hidden question gives back), openclinica `subject-flow`.
+   `vote-flow` v7 120/150 (80%; 98% of the 122 the pages can tell
+   apart), with `VotingMachine`, `MassiveVote`, `RetrieveKarmaDownvote`.
+
+   Left: openclinica `subject-flow`.
    - **`subject-flow`** has about 1,000 mutants with `reaches` and a
      build of minutes: it grades `MUTATION_SAMPLE` of them, so quote the
      sample and its interval, not a bare percentage;
-   - survivors read and still open, cheap first: online-study-system
+   - survivors read and still open, cheap first: mamute `vote-flow` a
+     downvote to -4 that leaves the question visible (L66) and a removal
+     that leaves other votes standing (L86); online-study-system
      `select-course-flow` a balance exactly equal to the price (L185);
      mamute `ask-flow` an illegal tag (`c#`, kills L175) and "receive
      all updates" in the profile (L188); `answer-flow`/`ask-flow`
