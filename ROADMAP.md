@@ -98,6 +98,18 @@ What is done, what is next, and what is parked. Decisions of record live in
 
 ## Parked
 
+- **More than one host.** Since the build lock covers only the build
+  (c53ddee), stacks boot side by side and the host's CPU is the limit
+  (an app boot takes ~350% of a core; WSL is capped at 8 processors and
+  24 GB in `.wslconfig`). Cheapest first: more processors and memory for
+  WSL and a higher `STACK_MAX_LIVE`; then a second full host running its
+  share of the runs into one log directory; then a list of Docker hosts
+  in `stack.py` (each with its own slots, `base_url` on that host's
+  address). Kubernetes (`inspect_k8s_sandbox`) would reach only the
+  solve sandbox: score, capture and mutation stacks are the bench's own.
+  An ARM host (OCI Always Free) runs openclinica natively but not
+  `mysql:5.7`, which has no arm64 image. Worth doing when the bench grows
+  to other kinds of code bench or to repeated runs per model.
 - **Coverage instrument polish.** Omitted branches recorded in
   `scope.covers` by source line, so the report reads covered / omitted /
   GAP per branch; the exact branch union in `coverage` (`jacococli merge`
