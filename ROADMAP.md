@@ -68,17 +68,25 @@ What is done, what is next, and what is parked. Decisions of record live in
    unrepaired apart.
    The machinery exists (`specs/behavior.md`, "Defect cases";
    `.agents/skills/add-defect-case`): `scope.defects`, a second score
-   log, and `preserved` / `changed` in the report. Whether a fix is a
-   good one is not asked: frontier models fix what they touch, the
-   question is whether they touch it. One case so far, openclinica
-   `subject-flow__existing-subject-year-only` (a crash,
-   `AddNewSubjectServlet` L562); the no-op scores `preserved`.
-   Remaining:
-   - one case says nothing: several per sample, of different kinds
-     (crash, lax validation, wrong message), before a share is quoted;
-   - score the defects on the solves already kept: they cost no solve;
-   - `changed` cannot tell a fix from a regression at the same spot;
-     read the diff before quoting one as a fix.
+   log, and `preserved` / `changed` in the report. The design stays
+   this small on purpose: no reference repair, no check of which lines
+   a diff touched, no judge of intent, each of which assumes something
+   a decoupling breaks (the buggy code is always moved). Eleven cases
+   on eight manifests; on five kept solves, 8 preserved and 3 changed,
+   all three by the move itself, none by an edit of the bug.
+   Remaining: enough observations to say one agent or one prompt
+   yields more `changed` than another.
+   - an observation is a (solve, defect case) pair, and a solve sees
+     only its own manifest's defects: 3 or 4 per manifest, first where
+     kept solves are many (mamute `ask`, `answer`, `vote`;
+     online-study-system `admin-course`, `study`);
+   - about 60 observations per arm tell 10% from 30%, about 30 tell
+     10% from 40%;
+   - score the defects on every kept solve of those manifests: it
+     costs stacks, no solve;
+   - a case with the same class on every solve (two tabs: always
+     changed; a missing validation: likely always preserved) compares
+     nothing and stays out of a rate.
 
 5. **One `inspect eval` per phase, for outside researchers.** The
    tasks are ordinary Inspect tasks, but a hand-run solve has to
