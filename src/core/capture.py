@@ -17,6 +17,12 @@ here decides what "correct" means.
 
 One stack per case, because a golden assumes a pristine database: the case
 that ran first would otherwise be part of the second one's baseline.
+
+A defect case has a second golden, `repaired.json`: the same play on the
+pin with the case's `repair.patch` applied (`repaired`). It is captured for
+the reason `expect.json` is — what a fix looks like is the app's answer,
+not the author's — and refused if it equals `expect.json`, because a case
+that cannot tell the fix from the bug measures nothing.
 """
 
 import asyncio
@@ -28,7 +34,15 @@ from pathlib import Path
 import settings
 
 from .cases import db
-from .cases.cases import contract, seed_digest
+from .cases.cases import (
+    EXPECT,
+    REPAIRED,
+    compare,
+    contract,
+    golden_path,
+    rows_differing,
+    seed_digest,
+)
 from .observe import observe
 from .traces import base as trace_base
 
@@ -37,8 +51,14 @@ def _say(line: str) -> None:
     print(f"[capture] {line.rstrip()}", file=sys.stderr, flush=True)
 
 
-async def one(slug: str, case: str, commit: str, target: db.Target) -> Path:
-    """Freeze one case: its stack, its flow once, its rows before and after."""
+async def one(
+    slug: str, case: str, commit: str, target: db.Target, reference: str
+) -> Path:
+    """Freeze one case: its stack, its flow once, its rows before and after.
+
+    The tree the stack builds is the caller's: the pin for `expect`, the
+    pin plus the case's repair for `repaired`.
+    """
     declared = contract(slug, case)["db"]["tables"]
     tables = {spec["name"]: spec for spec in declared}
     _say(f"{case}: starting a stack")
@@ -49,6 +69,16 @@ async def one(slug: str, case: str, commit: str, target: db.Target) -> Path:
             f"freeze: {seen.failure['reason']} "
             f"(page: {seen.failure['screenshot']})"
         )
+    if reference == REPAIRED:
+        same = not (
+            compare(slug, case, EXPECT, seen.artifacts, None)["differing"]
+            or rows_differing(slug, case, EXPECT, seen.deltas)
+        )
+        if same:
+            raise RuntimeError(
+                f"{case}: the repaired pin plays exactly as expect.json, "
+                f"so the case does not observe its defect"
+            )
     if seen.trace is None:
         raise RuntimeError(
             f"{case}: the stack's collector left no spans; a base cannot be "
@@ -72,18 +102,30 @@ async def one(slug: str, case: str, commit: str, target: db.Target) -> Path:
         "db": {"tables": seen.deltas},
         "artifacts": seen.artifacts,
     }
-    path = settings.SAMPLES / slug / "cases" / case / "expect.json"
+    path = golden_path(slug, case, reference)
     path.write_text(json.dumps(golden, indent=2) + "\n")
     _say(f"{case}: wrote {path.relative_to(settings.ROOT)}")
-    spans = trace_base.freeze(slug, case, commit, seen.trace)
-    _say(f"{case}: wrote {spans.relative_to(settings.ROOT)}")
+    # The base is what the pristine app does; a repair has none.
+    if reference == EXPECT:
+        spans = trace_base.freeze(slug, case, commit, seen.trace)
+        _say(f"{case}: wrote {spans.relative_to(settings.ROOT)}")
     return path
 
 
 def run(slug: str, cases: list[str], commit: str, options: dict) -> list[Path]:
-    """Freeze every named case of one sample, one stack each."""
+    """Freeze `expect.json` of every named case, one stack each."""
     target = db.Target.from_options(options)
     written: list[Path] = []
     for case in cases:
-        written.append(asyncio.run(one(slug, case, commit, target)))
+        written.append(asyncio.run(one(slug, case, commit, target, EXPECT)))
     return written
+
+
+def repaired(slug: str, case: str, commit: str, options: dict) -> Path:
+    """Freeze one defect case's `repaired.json` from the tree in place.
+
+    One case per call, because each repair is its own tree: the caller
+    cuts the pin, applies that case's patch and points the stack at it.
+    """
+    target = db.Target.from_options(options)
+    return asyncio.run(one(slug, case, commit, target, REPAIRED))

@@ -15,6 +15,13 @@ from uuid import uuid4
 import settings
 
 from .artifacts import normalize, reduce
+from .delta import canonical
+
+# The goldens a case can be compared against. Every case has `expect`,
+# what the pristine pin does; a defect case has `repaired` beside it,
+# what the pin does with the case's `repair.patch` applied.
+EXPECT = "expect"
+REPAIRED = "repaired"
 
 
 def load(path: Path, name: str):
@@ -25,9 +32,17 @@ def load(path: Path, name: str):
     return module
 
 
-def golden(slug: str, case: str) -> dict:
-    golden_file = settings.SAMPLES / slug / "cases" / case / "expect.json"
-    return json.loads(golden_file.read_text())
+def golden_path(slug: str, case: str, reference: str) -> Path:
+    return settings.SAMPLES / slug / "cases" / case / f"{reference}.json"
+
+
+def golden(slug: str, case: str, reference: str) -> dict:
+    return json.loads(golden_path(slug, case, reference).read_text())
+
+
+def repair(slug: str, case: str) -> Path:
+    """A defect case's reference fix, a diff against the pin."""
+    return settings.SAMPLES / slug / "cases" / case / "repair.patch"
 
 
 def contract(slug: str, case: str) -> dict:
@@ -135,13 +150,27 @@ def drive(slug: str, case: str, base_url: str) -> tuple[dict, str | None]:
     return actual, shot
 
 
-def compare(slug: str, case: str, actual: dict, shot: str | None) -> dict:
-    """The artifacts a flow returned, against the case's frozen golden.
+def compare(
+    slug: str, case: str, reference: str, actual: dict, shot: str | None
+) -> dict:
+    """The artifacts a flow returned, against one of the case's goldens.
 
     A difference is not left as a list of keys: the page it happened on
     stays staged under out/evidence, because "the count differs" is not
     evidence.
     """
-    expect = reduce(golden(slug, case)["artifacts"])
+    expect = reduce(golden(slug, case, reference)["artifacts"])
     differing = [key for key in expect if actual.get(key) != expect[key]]
     return {"differing": differing, "screenshot": shot}
+
+
+def rows_differing(
+    slug: str, case: str, reference: str, deltas: dict
+) -> list[str]:
+    """The tables whose delta is not the one that golden froze."""
+    tables = golden(slug, case, reference)["db"]["tables"]
+    return [
+        table
+        for table, spec in tables.items()
+        if canonical(deltas[table]) != canonical(spec)
+    ]

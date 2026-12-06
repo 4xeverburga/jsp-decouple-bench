@@ -25,6 +25,11 @@
       "dom_list"
     ]
   },
+  "defect": {
+    "kind": "crash",
+    "where": "org.akaza.openclinica.control.submit.AddNewSubjectServlet:562",
+    "why": "Splits the typed date of birth on '/', but en-US dates are dd-MMM-yyyy: ArrayIndexOutOfBoundsException when the person is already stored, with a date of birth that is not 0001, in a study that collects the full date."
+  },
   "db": {
     "tables": [
       {

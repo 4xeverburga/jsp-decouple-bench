@@ -37,6 +37,7 @@ from src.controls import coverage as measuring
 from src.controls import mutation as mutating
 from src.core import capture as freezing
 from src.core import solves
+from src.core.cases.cases import REPAIRED, golden_path, repair
 from src.core.compose import sample_env, solve_compose
 from src.core.seeds import manifest as load_manifest
 from src.core.seeds import manifests as all_manifests
@@ -44,6 +45,8 @@ from src.core.seeds import pin
 from src.harness import reporting
 
 TASKS = settings.ROOT / "main.py"
+# What grades a manifest's defect cases, in place of its own scorers.
+DEFECT_SCORERS = ["defect_preserved", "defect_repaired"]
 
 
 def _tool(name: str) -> list[str]:
@@ -266,6 +269,11 @@ def score(
     only when that scorer is among those graded. `scorers` and `cases` take
     names from the manifest's own lists; none given means all of them. The
     task labels the log with the solve profile from the run's record.
+
+    The manifest's defect cases are graded after its gate cases, in a log
+    of their own that no gate reads: all of them when nothing narrows the
+    score, the ones named when `cases` names any, none when only `scorers`
+    narrows it — they have no scorer of the manifest's to be chosen by.
     """
     judge = settings.score_profile(score_profile)
     if not solves.location(run).is_dir():
@@ -278,7 +286,9 @@ def score(
             f"run {run} predates run profiles: its record names no profile, "
             f"so its score cannot be labelled with one; solve it again"
         )
-    chosen, wanted_cases = _chosen_cases(manifest_id, cases)
+    chosen, wanted_cases, wanted_defects = _graded_cases(
+        manifest_id, cases, scorers
+    )
     _match(run, record, manifest_id, chosen)
     wanted_scorers = _chosen_scorers(chosen, scorers)
     slug = chosen["sample"]
@@ -294,17 +304,30 @@ def score(
     except RuntimeError as error:
         raise SystemExit(str(error)) from error
     try:
-        _grade(
-            manifest_id,
-            run,
-            score_profile,
-            logs,
-            wanted_scorers,
-            wanted_cases,
-            judge_env,
-            credentials,
-            tree,
-        )
+        if wanted_cases:
+            _grade(
+                manifest_id,
+                run,
+                score_profile,
+                logs,
+                wanted_scorers,
+                wanted_cases,
+                judge_env,
+                credentials,
+                tree,
+            )
+        if wanted_defects:
+            _grade(
+                manifest_id,
+                run,
+                score_profile,
+                logs,
+                DEFECT_SCORERS,
+                wanted_defects,
+                {},
+                credentials,
+                tree,
+            )
     finally:
         _discard(tree.parent)
 
@@ -403,6 +426,34 @@ def _chosen_cases(manifest_id: int, cases: list[str]) -> tuple[dict, list]:
     return chosen, wanted
 
 
+def _graded_cases(
+    manifest_id: int, cases: list[str], scorers: list[str]
+) -> tuple[dict, list, list]:
+    """The manifest, the gate cases a score grades, and the defect cases.
+
+    A defect case listed without both goldens is refused here, before a
+    stack is built for it.
+    """
+    chosen = load_manifest(manifest_id)
+    gate = list(chosen["scope"]["cases"])
+    defects = list(chosen["scope"]["defects"])
+    unknown = sorted(set(cases) - set(gate) - set(defects))
+    if unknown:
+        raise SystemExit(f"manifest {manifest_id} has no case(s): {unknown}")
+    if cases:
+        gate = [case for case in gate if case in cases]
+        defects = [case for case in defects if case in cases]
+    elif scorers:
+        defects = []
+    for case in defects:
+        if not golden_path(chosen["sample"], case, REPAIRED).is_file():
+            raise SystemExit(
+                f"defect case {case} has no repaired.json: "
+                f"capture --manifest {manifest_id} --repaired first"
+            )
+    return chosen, gate, defects
+
+
 def _chosen_scorers(chosen: dict, scorers: list[str]) -> list[str]:
     """The manifest's scorers named here, in the manifest's own order."""
     wanted = scorers or list(chosen["scorers"])
@@ -415,19 +466,42 @@ def _chosen_scorers(chosen: dict, scorers: list[str]) -> list[str]:
     return [name for name in chosen["scorers"] if name in wanted]
 
 
-def capture(manifest_id: int, cases: list[str]) -> None:
+def capture(manifest_id: int, cases: list[str], repaired: bool) -> None:
     """Freeze a manifest's goldens from its pinned tree.
 
     Each case's stack picks its own port, as in scoring; the golden does
     not record it, because parity normalizes the base URL out and the span
     condenser erases hosts.
+
+    With none named, the gate cases: a defect case's `expect.json` is
+    frozen only when the case is named. `repaired` freezes the other
+    golden of the defect cases, all of them or the ones named, each from
+    the pin with its own `repair.patch` applied.
     """
-    chosen, wanted = _chosen_cases(manifest_id, cases)
+    chosen = load_manifest(manifest_id)
     slug = chosen["sample"]
-    with _pinned(slug):
-        freezing.run(
-            slug, wanted, pin(slug), chosen["bindings"]["db"]["options"]
-        )
+    gate = chosen["scope"]["cases"]
+    defects = chosen["scope"]["defects"]
+    options = chosen["bindings"]["db"]["options"]
+    allowed = defects if repaired else [*gate, *defects]
+    unknown = sorted(set(cases) - set(allowed))
+    if unknown:
+        kind = "defect case(s)" if repaired else "case(s)"
+        raise SystemExit(f"manifest {manifest_id} has no {kind}: {unknown}")
+    if not repaired:
+        with _pinned(slug):
+            freezing.run(slug, cases or list(gate), pin(slug), options)
+        return
+    for case in cases or list(defects):
+        patch = repair(slug, case)
+        if not patch.is_file():
+            raise SystemExit(f"defect case {case} has no repair.patch")
+        with _pinned(slug) as tree:
+            try:
+                solves.apply(tree, patch.read_bytes())
+            except RuntimeError as error:
+                raise SystemExit(f"{case}: {error}") from error
+            freezing.repaired(slug, case, pin(slug), options)
 
 
 def coverage(manifest_id: int, cases: list[str]) -> None:
@@ -458,7 +532,7 @@ def _mutation_verb(args: argparse.Namespace) -> None:
 
 
 def _capture_verb(args: argparse.Namespace) -> None:
-    capture(args.manifest, args.case)
+    capture(args.manifest, args.case, args.repaired)
 
 
 def _coverage_verb(args: argparse.Namespace) -> None:
@@ -495,10 +569,11 @@ def _report_verb(args: argparse.Namespace) -> None:
 def _manifests(_args: argparse.Namespace) -> None:
     for row in all_manifests():
         cases = len(row["scope"]["cases"])
+        defects = len(row["scope"]["defects"])
         scorers = ",".join(row["scorers"])
         print(
             f"{row['id']:>3}  {row['name']:<24} {row['task_type']:<18} "
-            f"{cases} case(s)"
+            f"{cases} case(s), {defects} defect(s)"
         )
         print(f"     scorers: {scorers}")
 
@@ -561,7 +636,18 @@ def _parser() -> argparse.ArgumentParser:
         "--case",
         action="append",
         default=[],
-        help="case id; repeatable, default is every case of the manifest",
+        help=(
+            "case id; repeatable, default is every gate case of the "
+            "manifest, or every defect case with --repaired"
+        ),
+    )
+    frozen.add_argument(
+        "--repaired",
+        action="store_true",
+        help=(
+            "freeze repaired.json of the defect cases, each from the pin "
+            "with its repair.patch applied"
+        ),
     )
 
     measured = verbs.add_parser(

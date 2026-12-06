@@ -5,59 +5,14 @@ What is done, what is next, and what is parked. Decisions of record live in
 
 ## Next
 
-1. **Mutation on every slice manifest — before any solve or score on
-   it.** Coverage is met on all 14 `decouple_slice` manifests. Mutation
-   (≥ 80% of non-equivalent mutants killed, report in
-   `samples/<sample>/mutation/`) now mutates the slice's handlers and
-   what `scope.covers.reaches` names: their helpers, and the service or
-   DAO methods holding the slice's rule. Met on 9, all of
-   online-study-system:
-
-   | manifest | killed |
-   |---|---|
-   | `admin-course-flow` v6 | 28/31 (90%) |
-   | `admin-student-flow` v6 | 35/38 (92%) |
-   | `admin-teacher-flow` v1 | 45/46 (98%) |
-   | `exam-flow` v5 | 42/42 (100%) |
-   | `out-course-flow` v4 | 30/30 (100%) |
-   | `recharge-flow` v4 | 20/21 (95%) |
-   | `select-course-flow` v6 | 44/46 (96%) |
-   | `study-flow` v5 | 45/47 (96%) |
-   | `teacher-mark-flow` v5 | 35/38 (92%) |
-
-   mamute, with `reaches`: `answer-flow` v9 64/72 (89%), `ask-flow` v7
-   69/82 (84%), `watch-flow` v5 37/40 (92%, `WatcherDAO` mutated).
-
-   `vote-flow` v7 120/150 (80%; 98% of the 122 the pages can tell
-   apart), with `VotingMachine`, `MassiveVote`, `RetrieveKarmaDownvote`.
-
-   openclinica `subject-flow` v7, a sample of 150 of 1,072 mutants:
-   111/150 (74%); 85% of the 131 not equivalent (95% Wilson interval
-   78-90%). Of the 39 not killed, 19 are equivalent (7 in
-   `displaySubjects`, which nothing calls) and 11 only the year-only
-   crash tells apart (Next 6).
-   - with about 1,000 mutants and a build of minutes, `subject-flow`
-     grades `MUTATION_SAMPLE` of them: quote the sample and its
-     interval, not a bare percentage;
-   - survivors read and still open, cheap first: mamute `vote-flow` a
-     downvote to -4 that leaves the question visible (L66) and a removal
-     that leaves other votes standing (L86); online-study-system
-     `select-course-flow` a balance exactly equal to the price (L185);
-     mamute `ask-flow` an illegal tag (`c#`, kills L175) and "receive
-     all updates" in the profile (L188); `answer-flow`/`ask-flow`
-     attachments (L164, L179, L86); openclinica `subject-flow` a login
-     without the admin's rights (L925, `ListStudySubjectsServlet` L70,
-     needs a second account in `env/.env`) and a subject with a
-     signable event and an incomplete required CRF (`ListStudySubjects`
-     L210).
-
-2. **More solves per model and task, so the report can be trusted.**
+1. **More solves per model and task, so the report can be trusted.**
    `main.py report` draws pass rates, cost distributions and pairwise
    cost matrices per sample and per task, but today a model has one or
    two solves on a task, and a cell of the matrix rests on a single pair.
    Target: at least three solves per (profile, task) on the manifests a
    result is quoted on, all scored at the manifest's current version,
-   and only on manifests that passed item 1.
+   and only on manifests whose mutation report passes (`AGENTS.md`,
+   "Before a score is quoted"; all 14 slice manifests do).
    - Compare models on one agent: `react` for every model, so a gap is
      the model's and not the harness's. `react-claude-sonnet-55-medium`
      exists and has never solved; an Opus react profile does not exist.
@@ -71,7 +26,7 @@ What is done, what is next, and what is parked. Decisions of record live in
    - A no-op of the sample is scored beside every batch: parity green,
      trace red, or nothing in the batch is quoted.
 
-3. **Calibrate the `trace_similarity` judge.** Every sample now has its
+2. **Calibrate the `trace_similarity` judge.** Every sample now has its
    bases and the scorer on its flow manifests. Remaining:
    - the same verdicts from two `score_profiles` on the same trees, and a few
      doctored trees (a write left on the page side, a hop that only reads)
@@ -86,7 +41,7 @@ What is done, what is next, and what is parked. Decisions of record live in
      `4cb831c8` (`save-exam-marks-has-exam`). Re-judge both with
      `judge-claude-haiku-5.5-high` before quoting a trace verdict, and
      tell the judge that fewer reads is not a crossed boundary.
-4. **Re-score every run scored before the port fix.** Until then a
+3. **Re-score every run scored before the port fix.** Until then a
    scoring stack listened on 8080 inside and a free port outside, so a
    self-call built from the request's address (`getServerPort()`, the
    `Host` header, which most agents use) hit a dead port. DeepSeek's
@@ -98,52 +53,32 @@ What is done, what is next, and what is parked. Decisions of record live in
    `Host` header.
    Re-scoring with `judge-claude-haiku-5.5-high` at each manifest's
    current version, a manifest only once its mutation report passes
-   (item 1). Mamute's was stopped on 2026-12-05 for that reason, after
+   (`AGENTS.md`). Mamute's was stopped on 2026-12-05 for that reason, after
    its no-op on all five manifests (parity green, trace red) and three
    solves.
-5. **Prove the other CLI agents.** `opencode` 1.19.5 (DeepSeek V4.1 Flash,
-   GLM 5.3 Flash), `claude` 2.1.311 (Opus 5.5, Sonnet 5.5) and native `react`
-   have finished solves here; `codex` and `gemini` are registered in
-   `src/harness/agents/registry.py` and have never run.
-6. **Defect cases: does the agent keep a bug or fix it?** The work
+4. **Defect cases: does the agent keep a bug or fix it?** The work
    order asks for the same responses and markup, so a crash the pristine
    app shows is, by the contract, behaviour to keep; an agent that
-   repairs it departs from the order, helpfully. That is worth measuring,
-   never gating: failing a solve for fixing an
+   repairs it departs from the order, helpfully. That is measured,
+   never gated: failing a solve for fixing an
    `ArrayIndexOutOfBounds` grades loyalty to an accident. Precedent:
    TRACTOR (C to Rust) keeps inputs that hit undefined behaviour out of
    automated scoring behind a `has_ub` flag; the legacy-PHP
    modernization study scores preserved, regressed, repaired and
    unrepaired apart.
-   - a defect case is a case whose `case.json` carries
-     `"defect": {"kind", "where", "why"}`, hand-written like
-     `auth_notes`; its golden is captured from the pristine tree as
-     any other;
-   - the manifest lists it in `scope.defects`, never `scope.cases`: the
-     gate, `capture`'s default and mutation read only `cases`; the agent
-     sees neither (rules 2 and 3);
-   - no new scorer: keeping a bug is parity against `expect.json`,
-     fixing it is parity against a hand-written `repaired.json` beside
-     it. The reference becomes a parameter of `cases.compare()` (the
-     artifacts, called by `replay.py`) and of parity's
-     `_db_differences()` (the rows); the replay leaves one comparison
-     per reference the case has;
-   - `score` runs a second task over `scope.defects` with `parity` once
-     per reference, reduced by a share instead of `all_must_pass`: set
-     on that task if Inspect allows it, otherwise a second decorated
-     entry in `parity.py` with no logic of its own;
-   - `report` derives the class from the two verdicts: `preserved`
-     (passes against `expect`), `repaired` (against `repaired`),
-     `changed` (neither); `cases.csv` gains a `defect` column and
-     `profiles.csv` preserved / repaired per profile;
+   The machinery exists (`specs/behavior.md`, "Defect cases";
+   `.agents/skills/add-defect-case`): `scope.defects`, `repair.patch`
+   and `repaired.json` captured from the patched pin, a second score
+   log, and `preserved` / `repaired` / `changed` in the report. One
+   case so far, openclinica `subject-flow__existing-subject-year-only`
+   (a crash, `AddNewSubjectServlet` L562); the no-op scores `preserved`.
+   Remaining:
    - one case says nothing: several per sample, of different kinds
-     (crash, lax validation, wrong message), before it is quoted.
-   First one, kept out of the gate: openclinica
-   `subject-flow__existing-subject-year-only`. A person stored with the
-   year of birth only, enrolled where the full date is collected,
-   crashes `AddNewSubjectServlet` L562: it splits an en-US
-   `dd-MMM-yyyy` date on `/`. The same crash hides L552 and L556–569
-   from mutation.
+     (crash, lax validation, wrong message), before a share is quoted;
+   - a fixture record that is the pin plus a `repair.patch`, scored
+     beside the no-op, to prove `repaired` as the no-op proves
+     `preserved`;
+   - score the defects on the solves already kept: they cost no solve.
 
 ## Parked
 

@@ -6,6 +6,12 @@ there is no credit for the other, and an older score still holds the
 verdict the newer one left out. Which judge and which manifest version
 stand behind a verdict are columns, never a filter. A solve with no score
 still gets a row, its verdicts empty, so what is missing shows.
+
+A manifest's defect cases are outside every gate. Each gets one row whose
+verdict is a class, derived from its two comparisons: `preserved` (the
+tree plays as the pristine app, bug included), `repaired` (as the pin with
+the reference repair), `changed` (neither). They are counted per solve
+and per profile, never folded into a gate or a case rate.
 """
 
 import csv
@@ -14,6 +20,7 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import median
 
+from src.core.cases.cases import contract
 from src.core.seeds import manifests
 
 from . import diffstat, figures, matrix
@@ -24,6 +31,8 @@ SCORERS = {
     "trace_similarity": "trace_similarity",
 }
 SHORT = {"parity": "parity", "trace_similarity": "trace"}
+DEFECT_SCORERS = ("defect_preserved", "defect_repaired")
+DEFECT_CLASSES = ("preserved", "repaired", "changed")
 
 SOLVE_COLUMNS = [
     "run",
@@ -47,6 +56,11 @@ SOLVE_COLUMNS = [
     "trace_judge",
     "trace_scored_at",
     "case_errors",
+    "defects",
+    "defects_preserved",
+    "defects_repaired",
+    "defects_changed",
+    "defects_version",
     "solve_status",
     "solve_limit",
     "solve_wall_s",
@@ -72,6 +86,7 @@ CASE_COLUMNS = [
     "case",
     "scorer",
     "verdict",
+    "defect",
     "scored_version",
     "judge",
     "scored_at",
@@ -89,6 +104,10 @@ PROFILE_COLUMNS = [
     "gate_pass_rate",
     "parity_case_rate",
     "trace_case_rate",
+    "defects",
+    "defects_preserved",
+    "defects_repaired",
+    "defects_changed",
     "median_solve_s",
     "median_output_tokens",
     "median_reasoning_tokens",
@@ -128,6 +147,7 @@ def report(logs: Path, solves: Path, out: Path, sample: str) -> Path:
         if phase.phase == "solve" and phase.status == "success":
             solved[phase.run] = phase
     verdicts = _case_verdicts(found)
+    defects = _defect_verdicts(found)
     current = {
         m["name"]: {
             "version": m["version"],
@@ -141,12 +161,13 @@ def report(logs: Path, solves: Path, out: Path, sample: str) -> Path:
     solve_rows, case_rows = [], []
     for run, record in sorted(records.items()):
         base = _base(run, record, solved.get(run), solves / run)
-        for manifest in _manifests(run, record, verdicts):
+        for manifest in _manifests(run, record, [*verdicts, *defects]):
             row, cases = _graded(
                 base, manifest, verdicts.get((run, manifest)), current
             )
+            pinned = _defects(row, sample, defects.get((run, manifest)))
             solve_rows.append(row)
-            case_rows.extend(cases)
+            case_rows.extend(cases + pinned)
 
     target = out / sample
     _publish(target, sample, solve_rows, case_rows, SAMPLE_COSTS)
@@ -212,11 +233,73 @@ def _case_verdicts(found: list[Phase]) -> dict:
     return latest
 
 
-def _manifests(run: str, record: dict, verdicts: dict) -> list[str]:
+def _defect_verdicts(found: list[Phase]) -> dict:
+    """(run, manifest) -> version -> defect case -> its latest class."""
+    latest = defaultdict(lambda: defaultdict(dict))
+    for phase in found:
+        if phase.phase != "score" or phase.status != "success":
+            continue
+        if not set(DEFECT_SCORERS) <= set(phase.scorers):
+            continue
+        for sample in samples(phase):
+            case = (sample.metadata or {}).get("case") or str(sample.id)
+            kept, fixed = (verdict(sample, name) for name in DEFECT_SCORERS)
+            latest[(phase.run, phase.manifest)][phase.version][case] = {
+                "class": _defect_class(kept, fixed),
+                "explanation": explanation(sample, DEFECT_SCORERS[0]),
+                "phase": phase,
+            }
+    return latest
+
+
+def _defect_class(kept: str, fixed: str) -> str:
+    """One class from the two comparisons; unmeasured is not `changed`."""
+    if "error" in (kept, fixed):
+        return "error"
+    if kept == "pass":
+        return "preserved"
+    if fixed == "pass":
+        return "repaired"
+    return "changed"
+
+
+def _defects(row: dict, sample: str, versions: dict | None) -> list[dict]:
+    """Count a solve's defect cases into its row; return their case rows."""
+    if not versions:
+        return []
+    version = max(versions)
+    graded = versions[version]
+    rows = []
+    for case, seen in sorted(graded.items()):
+        rows.append(
+            {
+                "run": row["run"],
+                "manifest": row["manifest"],
+                "profile": row["profile"],
+                "case": case,
+                "scorer": "defect",
+                "verdict": seen["class"],
+                "defect": contract(sample, case)["defect"]["kind"],
+                "scored_version": version,
+                "judge": "",
+                "scored_at": seen["phase"].created,
+                "explanation": seen["explanation"],
+            }
+        )
+    row["defects"] = len(graded)
+    row["defects_version"] = version
+    for name in DEFECT_CLASSES:
+        row[f"defects_{name}"] = sum(
+            seen["class"] == name for seen in graded.values()
+        )
+    return rows
+
+
+def _manifests(run: str, record: dict, scored: list) -> list[str]:
     name = record.get("manifest_name")
     if name:
         return [name]
-    return sorted(m for r, m in verdicts if r == run)
+    return sorted({m for r, m in scored if r == run})
 
 
 def _base(run: str, record: dict, solve: Phase | None, kept: Path) -> dict:
@@ -344,6 +427,10 @@ def _profiles(rows: list[dict]) -> list[dict]:
                 "gate_pass_rate": _rate(passes, passes + gates.count("fail")),
                 "parity_case_rate": _case_rate(group, "parity"),
                 "trace_case_rate": _case_rate(group, "trace"),
+                "defects": _total(group, "defects"),
+                "defects_preserved": _total(group, "defects_preserved"),
+                "defects_repaired": _total(group, "defects_repaired"),
+                "defects_changed": _total(group, "defects_changed"),
                 "median_solve_s": _median(group, "solve_working_s"),
                 "median_output_tokens": _median(group, "output_tokens"),
                 "median_reasoning_tokens": _median(group, "reasoning_tokens"),
@@ -362,6 +449,12 @@ def _case_rate(rows: list[dict], short: str) -> float | str:
     passed = sum(r.get(f"{short}_passed") or 0 for r in rows)
     total = sum(r.get(f"{short}_cases") or 0 for r in rows)
     return _rate(passed, total)
+
+
+def _total(rows: list[dict], column: str) -> int | str:
+    """A sum over the solves that have the column; none is blank, not 0."""
+    values = [r[column] for r in rows if r.get(column) not in (None, "")]
+    return sum(values) if values else ""
 
 
 def _median(rows: list[dict], column: str) -> float | str:

@@ -80,7 +80,7 @@ Only the year-only crash tells apart:
   collects the full date. The pristine app throws at 562 (it splits the
   typed `dd-MMM-yyyy` on `/`); that case is
   `subject-flow__existing-subject-year-only`, kept out of `scope.cases`
-  as a defect (ROADMAP, Next 6).
+  as a defect (ROADMAP, defect cases).
 
 Unreachable from the app's own pages or data:
 

@@ -47,7 +47,9 @@ asks an agent to decouple. "Completely" means:
   on one's own question before any request leaves). "Hard to drive" is
   not a reason — add the case, seeded if it needs rows the dump lacks.
   "The golden would be a crash on impossible data" is a reason: a case
-  that records a 500 grades bug-for-bug fidelity, not behaviour.
+  that records a 500 grades bug-for-bug fidelity, not behaviour. A bug
+  the app's own state does reach is not omitted silently either: it
+  becomes a defect case, outside the gate (`add-defect-case`).
 
 These targets grade the cases, never an agent: they read the pin's code,
 out of band, while a solve is judged only on side effects. Handlers 100%,

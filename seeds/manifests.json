@@ -35,6 +35,7 @@
         "ask-flow__question-shows-my-votes",
         "ask-flow__wrong-slug-redirects"
       ],
+      "defects": [],
       "routes": [
         "/sign-up",
         "/ask",
@@ -200,6 +201,7 @@
         "ask-flow__question-shows-my-votes",
         "ask-flow__wrong-slug-redirects"
       ],
+      "defects": [],
       "routes": [
         "/sign-up",
         "/ask",
@@ -340,6 +342,7 @@
         "vote-flow__upvote-removal-hides-upvote-banner",
         "vote-flow__fifth-downvote-spares-upvoters"
       ],
+      "defects": [],
       "routes": [
         "/sign-up",
         "/ask",
@@ -510,6 +513,7 @@
         "watch-flow__unwatch-removes-watcher",
         "watch-flow__watch-adds-watcher"
       ],
+      "defects": [],
       "routes": [
         "/sign-up",
         "/ask",
@@ -591,6 +595,7 @@
         "admin-course-flow__pager-links-on-single-page",
         "admin-course-flow__second-page-lists-the-rest"
       ],
+      "defects": [],
       "routes": [
         "/login",
         "/admin/showCourse",
@@ -681,6 +686,7 @@
         "admin-student-flow__remove-student-cascades",
         "admin-student-flow__second-page-lists-the-rest"
       ],
+      "defects": [],
       "routes": [
         "/login",
         "/admin/showStudent",
@@ -779,6 +785,7 @@
         "exam-flow__save-exam-marks-has-exam",
         "exam-flow__second-exam-refused"
       ],
+      "defects": [],
       "routes": [
         "/login",
         "/student/selectedCourse",
@@ -874,6 +881,7 @@
       "cases": [
         "out-course-flow__out-course-deletes-enrollment"
       ],
+      "defects": [],
       "routes": [
         "/login",
         "/student/selectedCourse",
@@ -950,6 +958,7 @@
       "cases": [
         "recharge-flow__recharge-increments-balance"
       ],
+      "defects": [],
       "routes": [
         "/login",
         "/student/recharge",
@@ -1027,6 +1036,7 @@
         "select-course-flow__select-course-deducts-balance",
         "select-course-flow__free-course-keeps-balance"
       ],
+      "defects": [],
       "routes": [
         "/login",
         "/student/showCourse",
@@ -1129,6 +1139,7 @@
         "study-flow__prev-at-first-period-stays",
         "study-flow__prev-period-decrements-progress"
       ],
+      "defects": [],
       "routes": [
         "/login",
         "/student/selectedCourse",
@@ -1243,6 +1254,7 @@
         "teacher-mark-flow__mark-without-exam-refused",
         "teacher-mark-flow__save-mark-sets-grade"
       ],
+      "defects": [],
       "routes": [
         "/login",
         "/teacher/showCourse",
@@ -1376,6 +1388,9 @@
         "subject-flow__person-id-blank-twice",
         "subject-flow__list-filter-by-label",
         "subject-flow__study-frozen-refused"
+      ],
+      "defects": [
+        "subject-flow__existing-subject-year-only"
       ],
       "routes": [
         "/",
@@ -1866,6 +1881,7 @@
         "vote-flow__upvote-increments-count",
         "watch-flow__watch-adds-watcher"
       ],
+      "defects": [],
       "routes": [
         "/sign-up",
         "/ask",
@@ -1912,6 +1928,7 @@
       "cases": [
         "answer-flow__answer-appears"
       ],
+      "defects": [],
       "routes": []
     },
     "scorers": [
@@ -1948,6 +1965,7 @@
       "cases": [
         "subject-flow__subject-creation"
       ],
+      "defects": [],
       "routes": []
     },
     "scorers": [
@@ -1984,6 +2002,7 @@
       "cases": [
         "answer-flow__answer-appears"
       ],
+      "defects": [],
       "routes": []
     },
     "scorers": [
@@ -2030,6 +2049,7 @@
         "study-flow__prev-period-decrements-progress",
         "teacher-mark-flow__save-mark-sets-grade"
       ],
+      "defects": [],
       "routes": [
         "/login",
         "/admin/showCourse",
@@ -2088,6 +2108,7 @@
       "cases": [
         "subject-flow__subject-creation"
       ],
+      "defects": [],
       "routes": [
         "/",
         "/j_spring_security_check",
@@ -2129,6 +2150,7 @@
       "cases": [
         "admin-course-flow__add-course-creates-course"
       ],
+      "defects": [],
       "routes": []
     },
     "scorers": [
@@ -2165,6 +2187,7 @@
       "cases": [
         "category-flow__create-category-inserts-row"
       ],
+      "defects": [],
       "routes": [],
       "covers": {
         "controllers": {
@@ -2217,6 +2240,7 @@
       "cases": [
         "register-flow__first-user-becomes-admin"
       ],
+      "defects": [],
       "routes": [],
       "covers": {
         "controllers": {
@@ -2280,6 +2304,7 @@
         "admin-teacher-flow__pager-links-on-single-page",
         "admin-teacher-flow__second-page-lists-the-rest"
       ],
+      "defects": [],
       "routes": [
         "/login",
         "/admin/showTeacher",

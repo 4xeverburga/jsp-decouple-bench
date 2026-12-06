@@ -29,6 +29,10 @@ produced it.
 `scorers` and `cases` are what a score grades: names from the manifest's own
 lists, given as YAML (`-T scorers=[functional_parity]`). A solve is handed
 the whole lists and reads neither; it is the same task, with one signature.
+
+A manifest's defect cases (`scope.defects`) are graded by a score of their
+own, with `defect_preserved` and `defect_repaired` in place of the gates:
+the same task, over other cases, reduced by a share and never a gate.
 """
 
 import base64
@@ -46,18 +50,35 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import settings  # noqa: E402
 from src.core import solves  # noqa: E402
+from src.core.cases.cases import EXPECT, REPAIRED  # noqa: E402
 from src.core.compose import solve_compose  # noqa: E402
 from src.core.seeds import manifest as load_manifest  # noqa: E402
 from src.core.seeds import task_type  # noqa: E402
 from src.harness import agents, samples  # noqa: E402
 from src.harness.label import solved_by  # noqa: E402
 from src.harness.replay import replayed_case  # noqa: E402
-from src.harness.scorers import parity, trace_similarity  # noqa: E402
+from src.harness.scorers import (  # noqa: E402
+    defect_preserved,
+    defect_repaired,
+    parity,
+    trace_similarity,
+)
+
+# The golden each scorer compares a play with; the replay compares the
+# page once per reference its task's scorers name.
+REFERENCES = {
+    "functional_parity": EXPECT,
+    "trace_similarity": EXPECT,
+    "defect_preserved": EXPECT,
+    "defect_repaired": REPAIRED,
+}
 
 
 def _scorers(chosen: dict, score_profile: str, scorers: list[str]) -> list:
     builders = {
         "functional_parity": lambda: parity(chosen["sample"]),
+        "defect_preserved": lambda: defect_preserved(chosen["sample"]),
+        "defect_repaired": lambda: defect_repaired(chosen["sample"]),
         "trace_similarity": lambda: trace_similarity(
             chosen["sample"],
             chosen["scope"]["trace"],
@@ -225,7 +246,9 @@ def _manifest_task(
             # The case is played once, here; every scorer judges that run.
             solver=[
                 replayed_case(
-                    chosen["sample"], chosen["bindings"]["db"]["options"]
+                    chosen["sample"],
+                    chosen["bindings"]["db"]["options"],
+                    sorted({REFERENCES[name] for name in scorers}),
                 )
             ],
             scorer=_scorers(chosen, profile, scorers),

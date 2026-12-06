@@ -8,6 +8,7 @@ uv run python main.py task  --manifest <id> --profile <solve>  # solve only
 uv run python main.py score --manifest <id> --run <run_id> \
     --score-profile <judge>               # score a kept run, any time
 uv run python main.py capture --manifest <id> [--case <case>]  # freeze bases
+uv run python main.py capture --manifest <id> --repaired  # defect cases' fix
 ```
 
 `main.py` is also the file Inspect loads (`inspect eval main.py@<task type>`),
@@ -34,8 +35,11 @@ sample's `env/.env`, which `score` exports.
 The driver is convenience, not a requirement: both phases are ordinary
 Inspect tasks and `main.py` is the file that defines them. What it carries
 between the two runs is a run id and the diff that id names, so a hand-run
-pair has to pass the same `manifest_id` and `run` — four `-T` values each,
-no defaults — or the log stops describing what happened. `profile` is the
+pair has to pass the same `manifest_id` and `run` — six `-T` values each,
+no defaults — or the log stops describing what happened. `scorers` and
+`cases` are YAML lists of names from the manifest: its `scorers` and
+`scope.cases` for the gates, or `[defect_preserved,defect_repaired]` and
+`scope.defects` for the defect cases, never both kinds in one eval. `profile` is the
 profile of the phase that runs: a solve profile in a solve, a score profile
 in a score.
 
@@ -51,6 +55,8 @@ set -a; . samples/mamute/env/.env; set +a   # the sample's credentials
 uv run inspect eval main.py@decouple_slice \
   -T manifest_id=3 -T phase=score -T run=<run_id> \
   -T profile=judge-claude-haiku-5.5-high \
+  -T scorers='[functional_parity,trace_similarity]' \
+  -T cases='[vote-flow__upvote-increments-count]' \
   --model mockllm/model --max-samples 4 --metadata attempt=$(uuidgen)
 ```
 
@@ -80,6 +86,7 @@ set -a; . bench.env; set +a                          # the profile's keys
 uv run inspect eval main.py@decouple_slice \
   -T manifest_id=3 -T phase=solve -T run=$RUN \
   -T profile=opencode-v1-deepseek-flash-medium \
+  -T scorers='[functional_parity]' -T cases='[]' \
   --model openai-api/opencode-go/deepseek-v4.1-flash
 ```
 
@@ -136,9 +143,10 @@ function `capture` froze the golden with:
 3. copies the collector's span file out to `out/traces/<slug>/`, waiting
    out its export batch, because `down -v` deletes the volume;
 4. removes the project (`down -v`), even on failure;
-5. compares the flow's artifacts with the golden's (`cases.compare`) and
-   leaves the observation — the flow's failure or that comparison, the
-   table deltas, the trace path — in the sample's store
+5. compares the flow's artifacts with the golden's (`cases.compare`),
+   once per reference the task's scorers name, and leaves the
+   observation — the flow's failure or those comparisons, the table
+   deltas, the trace path — in the sample's store
    (`state.store["replay"]`).
 
 Then every scorer the manifest names judges that one run: the flow is
@@ -160,6 +168,24 @@ another process takes it first, and `STACK_MAX_LIVE` slots (`flock`s under
 case that finds no free slot waits for one, inside the score budget.
 `stack.py` streams `docker compose` output as `[stack]` lines, because a first
 build is minutes long and silent otherwise.
+
+### Defect cases
+
+A manifest's `scope.defects` are cases that pin a bug of the pristine app.
+They are in no gate: `score` grades them after the gate cases, in a second
+eval of the same task whose scorers are `defect_preserved` and
+`defect_repaired` — parity's comparison against `expect.json` and against
+`repaired.json`, each reduced by `share`. That log's `scorers` metadata
+names only those two, so no gate reads it. All defects are graded when
+nothing narrows the score, the named ones when `--case` names any, none
+when only `--scorer` narrows it. A defect case without a `repaired.json`
+is refused before a stack is built.
+
+`report` derives one class per defect case from the two verdicts:
+`preserved` (plays as the pristine app, bug included), `repaired` (as the
+pin with the reference repair), `changed` (neither). `cases.csv` carries
+it as a row with scorer `defect` and the defect's `kind`; `solves.csv` and
+`profiles.csv` count the three. They never enter a gate or a case rate.
 
 ## 3. Scorers
 
