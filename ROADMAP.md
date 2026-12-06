@@ -31,17 +31,25 @@ What is done, what is next, and what is parked. Decisions of record live in
    `vote-flow` v7 120/150 (80%; 98% of the 122 the pages can tell
    apart), with `VotingMachine`, `MassiveVote`, `RetrieveKarmaDownvote`.
 
-   Left: openclinica `subject-flow`.
-   - **`subject-flow`** has about 1,000 mutants with `reaches` and a
-     build of minutes: it grades `MUTATION_SAMPLE` of them, so quote the
-     sample and its interval, not a bare percentage;
+   openclinica `subject-flow` v7, a sample of 150 of 1,072 mutants:
+   111/150 (74%); 85% of the 131 not equivalent (95% Wilson interval
+   78-90%). Of the 39 not killed, 19 are equivalent (7 in
+   `displaySubjects`, which nothing calls) and 11 only the year-only
+   crash tells apart (Next 6).
+   - with about 1,000 mutants and a build of minutes, `subject-flow`
+     grades `MUTATION_SAMPLE` of them: quote the sample and its
+     interval, not a bare percentage;
    - survivors read and still open, cheap first: mamute `vote-flow` a
      downvote to -4 that leaves the question visible (L66) and a removal
      that leaves other votes standing (L86); online-study-system
      `select-course-flow` a balance exactly equal to the price (L185);
      mamute `ask-flow` an illegal tag (`c#`, kills L175) and "receive
      all updates" in the profile (L188); `answer-flow`/`ask-flow`
-     attachments (L164, L179, L86).
+     attachments (L164, L179, L86); openclinica `subject-flow` a login
+     without the admin's rights (L925, `ListStudySubjectsServlet` L70,
+     needs a second account in `env/.env`) and a subject with a
+     signable event and an incomplete required CRF (`ListStudySubjects`
+     L210).
 
 2. **More solves per model and task, so the report can be trusted.**
    `main.py report` draws pass rates, cost distributions and pairwise
@@ -97,6 +105,45 @@ What is done, what is next, and what is parked. Decisions of record live in
    GLM 5.3 Flash), `claude` 2.1.311 (Opus 5.5, Sonnet 5.5) and native `react`
    have finished solves here; `codex` and `gemini` are registered in
    `src/harness/agents/registry.py` and have never run.
+6. **Defect cases: does the agent keep a bug or fix it?** The work
+   order asks for the same responses and markup, so a crash the pristine
+   app shows is, by the contract, behaviour to keep; an agent that
+   repairs it departs from the order, helpfully. That is worth measuring,
+   never gating: failing a solve for fixing an
+   `ArrayIndexOutOfBounds` grades loyalty to an accident. Precedent:
+   TRACTOR (C to Rust) keeps inputs that hit undefined behaviour out of
+   automated scoring behind a `has_ub` flag; the legacy-PHP
+   modernization study scores preserved, regressed, repaired and
+   unrepaired apart.
+   - a defect case is a case whose `case.json` carries
+     `"defect": {"kind", "where", "why"}`, hand-written like
+     `auth_notes`; its golden is captured from the pristine tree as
+     any other;
+   - the manifest lists it in `scope.defects`, never `scope.cases`: the
+     gate, `capture`'s default and mutation read only `cases`; the agent
+     sees neither (rules 2 and 3);
+   - no new scorer: keeping a bug is parity against `expect.json`,
+     fixing it is parity against a hand-written `repaired.json` beside
+     it. The reference becomes a parameter of `cases.compare()` (the
+     artifacts, called by `replay.py`) and of parity's
+     `_db_differences()` (the rows); the replay leaves one comparison
+     per reference the case has;
+   - `score` runs a second task over `scope.defects` with `parity` once
+     per reference, reduced by a share instead of `all_must_pass`: set
+     on that task if Inspect allows it, otherwise a second decorated
+     entry in `parity.py` with no logic of its own;
+   - `report` derives the class from the two verdicts: `preserved`
+     (passes against `expect`), `repaired` (against `repaired`),
+     `changed` (neither); `cases.csv` gains a `defect` column and
+     `profiles.csv` preserved / repaired per profile;
+   - one case says nothing: several per sample, of different kinds
+     (crash, lax validation, wrong message), before it is quoted.
+   First one, kept out of the gate: openclinica
+   `subject-flow__existing-subject-year-only`. A person stored with the
+   year of birth only, enrolled where the full date is collected,
+   crashes `AddNewSubjectServlet` L562: it splits an en-US
+   `dd-MMM-yyyy` date on `/`. The same crash hides L552 and L556–569
+   from mutation.
 
 ## Parked
 

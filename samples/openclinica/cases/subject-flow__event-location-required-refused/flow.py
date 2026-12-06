@@ -134,6 +134,7 @@ def run(page, base_url):
     }
     _fill(page, "#subjectFormId ", fields)
     _submit(page, "#addSubjectSubmit")
+    _settled(page)
 
     # --- assert: refused, the overlay shown again --------------------------
     alerts_after = _alerts(page)

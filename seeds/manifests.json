@@ -1368,7 +1368,14 @@
         "subject-flow__dob-blank-with-note",
         "subject-flow__navbar-subject-search",
         "subject-flow__list-sort-keeps-show-more",
-        "subject-flow__second-tab-after-finish"
+        "subject-flow__second-tab-after-finish",
+        "subject-flow__label-too-long-refused",
+        "subject-flow__existing-subject-gender-not-required",
+        "subject-flow__save-and-add-next-with-groups",
+        "subject-flow__opening-brackets-refused",
+        "subject-flow__person-id-blank-twice",
+        "subject-flow__list-filter-by-label",
+        "subject-flow__study-frozen-refused"
       ],
       "routes": [
         "/",

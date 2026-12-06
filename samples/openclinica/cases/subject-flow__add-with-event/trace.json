@@ -2,7 +2,7 @@
   "sample": "openclinica",
   "case": "subject-flow__add-with-event",
   "sample_commit": "d384474e85cd8a19b889a0c61393a9d97dffe5cd",
-  "captured_at": "2026-11-29T22:24:14+00:00",
+  "captured_at": "2026-12-06T20:58:28+00:00",
   "requests": [
     {
       "label": "SERVER GET /OpenClinica/ -> 302",

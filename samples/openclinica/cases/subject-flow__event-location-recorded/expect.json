@@ -2,7 +2,7 @@
   "sample": "openclinica",
   "case": "subject-flow__event-location-recorded",
   "sample_commit": "d384474e85cd8a19b889a0c61393a9d97dffe5cd",
-  "captured_at": "2026-12-01T17:21:51+00:00",
+  "captured_at": "2026-12-06T20:59:17+00:00",
   "seed_sha256": "272c39abba09bc38a40340eb59e78d48d723d7a264e6372954dc72d68cd05207",
   "db": {
     "tables": {
@@ -140,8 +140,6 @@
         ],
         "ignore_columns": [
           "date_created",
-          "date_end",
-          "date_start",
           "date_updated"
         ],
         "inserted": [
@@ -151,6 +149,8 @@
             "study_subject_id": "1",
             "location": "Clinic A",
             "sample_ordinal": "1",
+            "date_start": "2026-01-02 00:00:00",
+            "date_end": "2026-01-02 00:00:00",
             "owner_id": "1",
             "status_id": "1",
             "update_id": null,

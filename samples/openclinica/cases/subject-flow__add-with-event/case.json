@@ -77,9 +77,7 @@
         ],
         "ignore_columns": [
           "date_created",
-          "date_updated",
-          "date_start",
-          "date_end"
+          "date_updated"
         ]
       }
     ],
