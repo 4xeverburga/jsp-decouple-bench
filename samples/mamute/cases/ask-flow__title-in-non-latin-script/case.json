@@ -1,0 +1,127 @@
+{
+  "sample": "mamute",
+  "case": "ask-flow__title-in-non-latin-script",
+  "e2e": {
+    "routes": [
+      "/sign-up",
+      "/ask",
+      "/"
+    ],
+    "locale": "en-US",
+    "timezone_id": "UTC",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "auth": "signup",
+    "auth_notes": "The author signs up in-flow with fixed credentials.",
+    "credentials": "",
+    "requires_db_reset": true,
+    "artifacts": [
+      "dom_before",
+      "status_result",
+      "alerts_result",
+      "dom_result",
+      "dom_list"
+    ]
+  },
+  "defect": {
+    "kind": "wrong-message",
+    "where": "org.mamute.model.QuestionInformation:56",
+    "why": "The slug of a title keeps ASCII letters, digits, '_' and '-' only, so a title written without spaces in another script has an empty slug. sluggedTitle is @NotEmpty with no message of its own, and newQuestion (QuestionController:171) hands the constraint's interpolated text to the bundle as if it were a key: the form comes back with a refusal that is not a message and names no field, and the question is not saved."
+  },
+  "db": {
+    "tables": [
+      {
+        "name": "Users",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt",
+          "lastUpvote",
+          "nameLastTouchedAt"
+        ]
+      },
+      {
+        "name": "LoginMethod",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "Question",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt",
+          "lastUpdatedAt"
+        ]
+      },
+      {
+        "name": "QuestionInformation",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt",
+          "ip"
+        ]
+      },
+      {
+        "name": "Tag",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt"
+        ]
+      },
+      {
+        "name": "QuestionInformation_Tag",
+        "key_columns": [
+          "QuestionInformation_id",
+          "tags_id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "Watcher",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt"
+        ]
+      },
+      {
+        "name": "Question_Watchers",
+        "key_columns": [
+          "Question_id",
+          "watchers_id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "Question_Interactions",
+        "key_columns": [
+          "Question_id",
+          "userInteractions_id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "ReputationEvent",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "date"
+        ]
+      }
+    ],
+    "notes": "expect.json is captured from the pristine app (never hand-written). Same tables as ask-flow__illegal-tag-refused: the sign-up rows (Users, LoginMethod) are the arrange; Question, QuestionInformation, Tag and the join tables are where a saved question or a kept tag would show. UserSession is deliberately excluded: auth plumbing, volatile by nature."
+  }
+}

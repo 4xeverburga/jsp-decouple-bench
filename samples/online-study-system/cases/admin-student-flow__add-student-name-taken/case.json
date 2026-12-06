@@ -1,0 +1,82 @@
+{
+  "sample": "online-study-system",
+  "case": "admin-student-flow__add-student-name-taken",
+  "e2e": {
+    "routes": [
+      "/login",
+      "/admin/showStudent",
+      "/admin/addStudent"
+    ],
+    "locale": "en-US",
+    "timezone_id": "UTC",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "auth": "seeded",
+    "auth_notes": "The actor is the seeded admin, whose credentials come from the sample .env only. The name typed is the second seeded student's login name, read from the same environment.",
+    "credentials": "env:OSS_ADMIN_USER,OSS_ADMIN_PASSWORD,OSS_STUDENT2_USER",
+    "requires_db_reset": true,
+    "artifacts": [
+      "dom_before",
+      "dom_result",
+      "text_result",
+      "dom_list"
+    ]
+  },
+  "defect": {
+    "kind": "dead-guard",
+    "where": "com.wxs.controller.AdminController:234",
+    "why": "Tests a local it has just set to null, so the name-taken refusal can never fire: a student is added under a login name that already exists, and two accounts share one name."
+  },
+  "db": {
+    "tables": [
+      {
+        "name": "userlogin",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "password"
+        ]
+      },
+      {
+        "name": "student",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "teacher",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "course",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "student_course",
+        "key_columns": [
+          "course_id",
+          "student_id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "role",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": []
+      }
+    ],
+    "notes": "Adding a student under a taken login name: whatever the tree does shows in userlogin and student (a second account, or none) and in the page it answers with. All six tables are listed so any write outside the expected one shows. The password is a salted hash, so it is ignored. Shiro sessions live in memory, not in the DB."
+  }
+}

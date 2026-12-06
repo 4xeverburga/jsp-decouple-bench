@@ -1,0 +1,146 @@
+{
+  "sample": "mamute",
+  "case": "vote-flow__withdrawn-upvotes-spend-karma-quota",
+  "e2e": {
+    "routes": [
+      "/login",
+      "/{question.id}-{sluggedTitle}",
+      "/question/{question.id}/voto/positivo",
+      "/question/{question.id}/voto/remove/positivo"
+    ],
+    "locale": "en-US",
+    "timezone_id": "UTC",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "auth": "mixed",
+    "auth_notes": "The seed supplies the author and the question; the author never logs in. The vote actor is the seeded moderator, whose credentials come from the sample .env only.",
+    "credentials": "env:MAMUTE_ADMIN_USER,MAMUTE_ADMIN_PASSWORD",
+    "requires_db_reset": true,
+    "artifacts": [
+      "question_url",
+      "vote_counts",
+      "status_result",
+      "dom_before",
+      "dom_result"
+    ]
+  },
+  "defect": {
+    "kind": "inconsistent-write",
+    "where": "org.mamute.model.vote.VotingMachine:82",
+    "why": "Taking a vote back asks MassiveVote.shouldCountKarma as casting one does, and that call records the removal as one more vote from this voter to this author. Two upvotes taken back fill the quota of four: the third upvote is stored and counted on the question, while its author gets a MASSIVE_VOTE_IGNORED event and no karma for the only vote that stands."
+  },
+  "db": {
+    "tables": [
+      {
+        "name": "Users",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt",
+          "lastUpvote",
+          "nameLastTouchedAt"
+        ]
+      },
+      {
+        "name": "LoginMethod",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "Question",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt",
+          "lastUpdatedAt"
+        ]
+      },
+      {
+        "name": "QuestionInformation",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt",
+          "ip"
+        ]
+      },
+      {
+        "name": "Tag",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt"
+        ]
+      },
+      {
+        "name": "QuestionInformation_Tag",
+        "key_columns": [
+          "QuestionInformation_id",
+          "tags_id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "Watcher",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt"
+        ]
+      },
+      {
+        "name": "Question_Watchers",
+        "key_columns": [
+          "Question_id",
+          "watchers_id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "Vote",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt",
+          "lastUpdatedAt"
+        ]
+      },
+      {
+        "name": "Question_Votes",
+        "key_columns": [
+          "Question_id",
+          "votes_id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "Question_Interactions",
+        "key_columns": [
+          "Question_id",
+          "userInteractions_id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "ReputationEvent",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "date"
+        ]
+      }
+    ],
+    "notes": "expect.json is captured from the pristine app (never hand-written). seed.sql gives one author (Users 1002, after the moderator's 1001) with one question and no votes. Vote and Question_Votes carry the vote that stands; ReputationEvent and Users.karma carry what the author and the voter earned for it. UserSession is excluded as auth plumbing."
+  }
+}

@@ -1,0 +1,1610 @@
+{
+  "sample": "mamute",
+  "case": "vote-flow__withdrawn-upvotes-spend-karma-quota",
+  "sample_commit": "6ee5fdd70bde4533a6fb7e5c5239a3a8cb238c16",
+  "captured_at": "2026-12-06T22:38:12+00:00",
+  "requests": [
+    {
+      "label": "SERVER GET /login -> 200 renders /WEB-INF/jsp/auth/loginForm.jsp",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        }
+      ]
+    },
+    {
+      "label": "SERVER GET /messages/loadAll -> 200",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        }
+      ]
+    },
+    {
+      "label": "SERVER POST /login -> 302",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Users",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL INSERT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "VRaptorResponse.sendRedirect",
+          "count": 1,
+          "children": []
+        }
+      ]
+    },
+    {
+      "label": "SERVER GET / -> 200 renders /WEB-INF/jsp/list/home.jsp",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Users",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT AnswerInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Comment",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation_Tag",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question_Interactions",
+          "count": 1,
+          "children": []
+        }
+      ]
+    },
+    {
+      "label": "SERVER GET /messages/loadAll -> 200",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Users",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT AnswerInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Comment",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        }
+      ]
+    },
+    {
+      "label": "SERVER GET /{n}-{slug} -> 200 renders /WEB-INF/jsp/question/showQuestion.jsp",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Users",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT AnswerInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Comment",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL UPDATE Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation_Tag",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question_Flags",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question_Comments",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        }
+      ]
+    },
+    {
+      "label": "SERVER GET /messages/loadAll -> 200",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Users",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT AnswerInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Comment",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        }
+      ]
+    },
+    {
+      "label": "SERVER POST /Question/{n}/voto/positivo -> 200",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Users",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT AnswerInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Comment",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question_Votes",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question_Interactions",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL INSERT ReputationEvent",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL INSERT Vote",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL UPDATE Users",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL UPDATE Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL INSERT Question_Interactions",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL INSERT Question_Votes",
+          "count": 1,
+          "children": []
+        }
+      ]
+    },
+    {
+      "label": "SERVER GET /{n}-{slug} -> 200 renders /WEB-INF/jsp/question/showQuestion.jsp",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Users",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT AnswerInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Comment",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation_Tag",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question_Flags",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question_Comments",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        }
+      ]
+    },
+    {
+      "label": "SERVER GET /messages/loadAll -> 200",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Users",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT AnswerInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Comment",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        }
+      ]
+    },
+    {
+      "label": "SERVER POST /Question/{n}/voto/remove/positivo -> 200",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Users",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT AnswerInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Comment",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL DELETE ReputationEvent",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question_Votes",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL UPDATE Users",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL UPDATE Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL DELETE Question_Votes",
+          "count": 1,
+          "children": []
+        }
+      ]
+    },
+    {
+      "label": "SERVER GET /{n}-{slug} -> 200 renders /WEB-INF/jsp/question/showQuestion.jsp",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Users",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT AnswerInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Comment",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation_Tag",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question_Flags",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question_Comments",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        }
+      ]
+    },
+    {
+      "label": "SERVER GET /messages/loadAll -> 200",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Users",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT AnswerInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Comment",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        }
+      ]
+    },
+    {
+      "label": "SERVER POST /Question/{n}/voto/positivo -> 200",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Users",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT AnswerInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Comment",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question_Votes",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question_Interactions",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL INSERT ReputationEvent",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL INSERT Vote",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL UPDATE Users",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL UPDATE Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL INSERT Question_Votes",
+          "count": 1,
+          "children": []
+        }
+      ]
+    },
+    {
+      "label": "SERVER GET /{n}-{slug} -> 200 renders /WEB-INF/jsp/question/showQuestion.jsp",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Users",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT AnswerInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Comment",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation_Tag",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question_Flags",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question_Comments",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        }
+      ]
+    },
+    {
+      "label": "SERVER GET /messages/loadAll -> 200",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Users",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT AnswerInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Comment",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        }
+      ]
+    },
+    {
+      "label": "SERVER POST /Question/{n}/voto/remove/positivo -> 200",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Users",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT AnswerInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Comment",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL DELETE ReputationEvent",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question_Votes",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL UPDATE Users",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL UPDATE Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL DELETE Question_Votes",
+          "count": 1,
+          "children": []
+        }
+      ]
+    },
+    {
+      "label": "SERVER GET /{n}-{slug} -> 200 renders /WEB-INF/jsp/question/showQuestion.jsp",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Users",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT AnswerInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Comment",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation_Tag",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question_Flags",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question_Comments",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        }
+      ]
+    },
+    {
+      "label": "SERVER GET /messages/loadAll -> 200",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Users",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT AnswerInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Comment",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        }
+      ]
+    },
+    {
+      "label": "SERVER POST /Question/{n}/voto/positivo -> 200",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Users",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT AnswerInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Comment",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question_Votes",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question_Interactions",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL INSERT ReputationEvent",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL INSERT Vote",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL UPDATE Users",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL UPDATE Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL INSERT Question_Votes",
+          "count": 1,
+          "children": []
+        }
+      ]
+    },
+    {
+      "label": "SERVER GET /{n}-{slug} -> 200 renders /WEB-INF/jsp/question/showQuestion.jsp",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Users",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT AnswerInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Comment",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 2,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation_Tag",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question_Flags",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question_Comments",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        }
+      ]
+    },
+    {
+      "label": "SERVER GET /messages/loadAll -> 200",
+      "count": 1,
+      "children": [
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Users",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT UserSession",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT BlockedIp",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT QuestionInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT AnswerInformation",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Comment",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Question",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT Answer",
+          "count": 1,
+          "children": []
+        },
+        {
+          "label": "SQL SELECT News",
+          "count": 1,
+          "children": []
+        }
+      ]
+    }
+  ]
+}
