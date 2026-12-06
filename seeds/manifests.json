@@ -305,7 +305,7 @@
   },
   {
     "task_type": "decouple_slice",
-    "version": 6,
+    "version": 7,
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
@@ -333,7 +333,12 @@
         "vote-flow__upvote-increments-count",
         "vote-flow__upvote-removal-restores-count",
         "vote-flow__upvote-then-downvote-switches",
-        "vote-flow__fifth-downvote-hides-question"
+        "vote-flow__fifth-downvote-hides-question",
+        "vote-flow__fifth-upvote-to-one-author-earns-no-karma",
+        "vote-flow__downvote-then-upvote-switches",
+        "vote-flow__upvote-hides-upvote-banner",
+        "vote-flow__upvote-removal-hides-upvote-banner",
+        "vote-flow__fifth-downvote-spares-upvoters"
       ],
       "routes": [
         "/sign-up",
@@ -391,6 +396,40 @@
           }
         ],
         "vote-flow__fifth-downvote-hides-question": [
+          {
+            "request": "SERVER POST /Question/{n}/voto/negativo -> 200",
+            "move": "all"
+          }
+        ],
+        "vote-flow__fifth-upvote-to-one-author-earns-no-karma": [
+          {
+            "request": "SERVER POST /Question/{n}/voto/positivo -> 200",
+            "move": "all"
+          }
+        ],
+        "vote-flow__downvote-then-upvote-switches": [
+          {
+            "request": "SERVER POST /Question/{n}/voto/negativo -> 200",
+            "move": "all"
+          },
+          {
+            "request": "SERVER POST /Question/{n}/voto/positivo -> 200",
+            "move": "all"
+          }
+        ],
+        "vote-flow__upvote-hides-upvote-banner": [
+          {
+            "request": "SERVER POST /Question/{n}/voto/positivo -> 200",
+            "move": "all"
+          }
+        ],
+        "vote-flow__upvote-removal-hides-upvote-banner": [
+          {
+            "request": "SERVER POST /Question/{n}/voto/remove/positivo -> 200",
+            "move": "all"
+          }
+        ],
+        "vote-flow__fifth-downvote-spares-upvoters": [
           {
             "request": "SERVER POST /Question/{n}/voto/negativo -> 200",
             "move": "all"

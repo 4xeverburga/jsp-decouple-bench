@@ -25,10 +25,13 @@ What is done, what is next, and what is parked. Decisions of record live in
    | `study-flow` v5 | 45/47 (96%) |
    | `teacher-mark-flow` v5 | 35/38 (92%) |
 
-   Left: mamute `answer-flow` and `ask-flow` (88% and 85% before
-   `reaches` added their helpers), `vote-flow` (now with
-   `VotingMachine`, `MassiveVote`, `RetrieveKarmaDownvote`) and
-   `watch-flow` (now with `WatcherDAO`); openclinica `subject-flow`.
+   mamute, with `reaches`: `answer-flow` v9 64/72 (89%), `ask-flow` v7
+   69/82 (84%), `watch-flow` v5 37/40 (92%, `WatcherDAO` mutated).
+
+   Left: mamute `vote-flow` (69% of 150 with `VotingMachine`,
+   `MassiveVote` and `RetrieveKarmaDownvote`; v7 adds five cases for
+   the massive-vote limit, a down-to-up switch, the upvote banner and
+   the karma a hidden question gives back), openclinica `subject-flow`.
    - **`subject-flow`** has about 1,000 mutants with `reaches` and a
      build of minutes: it grades `MUTATION_SAMPLE` of them, so quote the
      sample and its interval, not a bare percentage;

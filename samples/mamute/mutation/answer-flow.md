@@ -1,19 +1,19 @@
 # Mutation — answer-flow v9, PIT 1.30.2
 
-**57/65 killed (88%)**; 0 non-viable, not counted.
+**64/72 killed (89%)**; 0 non-viable, not counted.
 
 Killed mutants are in report.json. Below, every other one: a survivor is a case still missing or an equivalent mutant.
 
-|   line | method       | operator                 | mutant                                                                       | status      | by   |
-|--------|--------------|--------------------------|------------------------------------------------------------------------------|-------------|------|
-|     86 | newAnswer    | VoidMethodCallMutator    | removed call to org/mamute/model/Answer::add                                 | survived    | —    |
-|    104 | newAnswer    | NonVoidMethodCallMutator | removed call to org/mamute/validators/AnsweredByValidator::onErrorRedirectTo | no_coverage | —    |
-|    104 | newAnswer    | VoidMethodCallMutator    | removed call to org/mamute/controllers/QuestionController::showQuestion      | no_coverage | —    |
-|    104 | newAnswer    | NonVoidMethodCallMutator | removed call to org/mamute/model/Question::getSluggedTitle                   | no_coverage | —    |
-|    152 | showQuestion | VoidMethodCallMutator    | removed call to org/mamute/controllers/QuestionController::showQuestion      | survived    | —    |
-|    153 | showQuestion | NonVoidMethodCallMutator | removed call to br/com/caelum/vraptor/Result::include                        | survived    | —    |
-|    153 | showQuestion | NonVoidMethodCallMutator | removed call to org/mamute/auth/FacebookAuthService::getOauthUrl             | survived    | —    |
-|    153 | showQuestion | NonVoidMethodCallMutator | removed call to org/mamute/vraptor/Linker::get                               | survived    | —    |
+| class              |   line | method       | operator                 | mutant                                                                       | status      | by   |
+|--------------------|--------|--------------|--------------------------|------------------------------------------------------------------------------|-------------|------|
+| AnswerController   |     86 | newAnswer    | VoidMethodCallMutator    | removed call to org/mamute/model/Answer::add                                 | survived    | —    |
+| AnswerController   |    104 | newAnswer    | NonVoidMethodCallMutator | removed call to org/mamute/validators/AnsweredByValidator::onErrorRedirectTo | no_coverage | —    |
+| AnswerController   |    104 | newAnswer    | VoidMethodCallMutator    | removed call to org/mamute/controllers/QuestionController::showQuestion      | no_coverage | —    |
+| AnswerController   |    104 | newAnswer    | NonVoidMethodCallMutator | removed call to org/mamute/model/Question::getSluggedTitle                   | no_coverage | —    |
+| QuestionController |    152 | showQuestion | VoidMethodCallMutator    | removed call to org/mamute/controllers/QuestionController::showQuestion      | survived    | —    |
+| QuestionController |    153 | showQuestion | NonVoidMethodCallMutator | removed call to br/com/caelum/vraptor/Result::include                        | survived    | —    |
+| QuestionController |    153 | showQuestion | NonVoidMethodCallMutator | removed call to org/mamute/auth/FacebookAuthService::getOauthUrl             | survived    | —    |
+| QuestionController |    153 | showQuestion | NonVoidMethodCallMutator | removed call to org/mamute/vraptor/Linker::get                               | survived    | —    |
 
 ## Survivors, read
 
