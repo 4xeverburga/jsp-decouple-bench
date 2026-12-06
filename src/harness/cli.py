@@ -37,7 +37,6 @@ from src.controls import coverage as measuring
 from src.controls import mutation as mutating
 from src.core import capture as freezing
 from src.core import solves
-from src.core.cases.cases import REPAIRED, golden_path, repair
 from src.core.compose import sample_env, solve_compose
 from src.core.seeds import manifest as load_manifest
 from src.core.seeds import manifests as all_manifests
@@ -46,7 +45,7 @@ from src.harness import reporting
 
 TASKS = settings.ROOT / "main.py"
 # What grades a manifest's defect cases, in place of its own scorers.
-DEFECT_SCORERS = ["defect_preserved", "defect_repaired"]
+DEFECT_SCORERS = ["defect_preserved"]
 
 
 def _tool(name: str) -> list[str]:
@@ -429,11 +428,7 @@ def _chosen_cases(manifest_id: int, cases: list[str]) -> tuple[dict, list]:
 def _graded_cases(
     manifest_id: int, cases: list[str], scorers: list[str]
 ) -> tuple[dict, list, list]:
-    """The manifest, the gate cases a score grades, and the defect cases.
-
-    A defect case listed without both goldens is refused here, before a
-    stack is built for it.
-    """
+    """The manifest, the gate cases a score grades, and the defect cases."""
     chosen = load_manifest(manifest_id)
     gate = list(chosen["scope"]["cases"])
     defects = list(chosen["scope"]["defects"])
@@ -445,12 +440,6 @@ def _graded_cases(
         defects = [case for case in defects if case in cases]
     elif scorers:
         defects = []
-    for case in defects:
-        if not golden_path(chosen["sample"], case, REPAIRED).is_file():
-            raise SystemExit(
-                f"defect case {case} has no repaired.json: "
-                f"capture --manifest {manifest_id} --repaired first"
-            )
     return chosen, gate, defects
 
 
@@ -466,42 +455,29 @@ def _chosen_scorers(chosen: dict, scorers: list[str]) -> list[str]:
     return [name for name in chosen["scorers"] if name in wanted]
 
 
-def capture(manifest_id: int, cases: list[str], repaired: bool) -> None:
+def capture(manifest_id: int, cases: list[str]) -> None:
     """Freeze a manifest's goldens from its pinned tree.
 
     Each case's stack picks its own port, as in scoring; the golden does
     not record it, because parity normalizes the base URL out and the span
     condenser erases hosts.
 
-    With none named, the gate cases: a defect case's `expect.json` is
-    frozen only when the case is named. `repaired` freezes the other
-    golden of the defect cases, all of them or the ones named, each from
-    the pin with its own `repair.patch` applied.
+    With none named, the gate cases: a defect case's golden is frozen
+    only when the case is named.
     """
     chosen = load_manifest(manifest_id)
     slug = chosen["sample"]
     gate = chosen["scope"]["cases"]
-    defects = chosen["scope"]["defects"]
-    options = chosen["bindings"]["db"]["options"]
-    allowed = defects if repaired else [*gate, *defects]
-    unknown = sorted(set(cases) - set(allowed))
+    unknown = sorted(set(cases) - set(gate) - set(chosen["scope"]["defects"]))
     if unknown:
-        kind = "defect case(s)" if repaired else "case(s)"
-        raise SystemExit(f"manifest {manifest_id} has no {kind}: {unknown}")
-    if not repaired:
-        with _pinned(slug):
-            freezing.run(slug, cases or list(gate), pin(slug), options)
-        return
-    for case in cases or list(defects):
-        patch = repair(slug, case)
-        if not patch.is_file():
-            raise SystemExit(f"defect case {case} has no repair.patch")
-        with _pinned(slug) as tree:
-            try:
-                solves.apply(tree, patch.read_bytes())
-            except RuntimeError as error:
-                raise SystemExit(f"{case}: {error}") from error
-            freezing.repaired(slug, case, pin(slug), options)
+        raise SystemExit(f"manifest {manifest_id} has no case(s): {unknown}")
+    with _pinned(slug):
+        freezing.run(
+            slug,
+            cases or list(gate),
+            pin(slug),
+            chosen["bindings"]["db"]["options"],
+        )
 
 
 def coverage(manifest_id: int, cases: list[str]) -> None:
@@ -532,7 +508,7 @@ def _mutation_verb(args: argparse.Namespace) -> None:
 
 
 def _capture_verb(args: argparse.Namespace) -> None:
-    capture(args.manifest, args.case, args.repaired)
+    capture(args.manifest, args.case)
 
 
 def _coverage_verb(args: argparse.Namespace) -> None:
@@ -638,15 +614,7 @@ def _parser() -> argparse.ArgumentParser:
         default=[],
         help=(
             "case id; repeatable, default is every gate case of the "
-            "manifest, or every defect case with --repaired"
-        ),
-    )
-    frozen.add_argument(
-        "--repaired",
-        action="store_true",
-        help=(
-            "freeze repaired.json of the defect cases, each from the pin "
-            "with its repair.patch applied"
+            "manifest; a defect case only when named"
         ),
     )
 

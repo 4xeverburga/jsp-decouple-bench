@@ -10,8 +10,7 @@ saw in the sample's store; the scorers only compare.
     state.store["replay"] = {
         "case": ...,
         "failure": None | {"reason": ..., "screenshot": ...},
-        "artifacts": None | {reference: {"differing": [...],
-                                         "screenshot": ...}},
+        "artifacts": None | {"differing": [...], "screenshot": ...},
         "deltas": {table: delta},      # the tables the golden names
         "trace": "out/traces/<slug>/<case>-<hash>.jsonl" | None,
     }
@@ -19,43 +18,37 @@ saw in the sample's store; the scorers only compare.
 What is stored is an observation, not a verdict: the deltas are the rows
 the flow changed, keyed and filtered by the golden's own table specs, so
 the scorer can compare them; whether they match is the scorer's call.
-
-A gate case has one reference, `expect`. A defect case has `repaired` too,
-and the page is compared with each: the one play answers both "kept the
-bug" and "fixed it the obvious way".
 """
 
 from inspect_ai.solver import Generate, Solver, TaskState, solver
 
 import settings
 from src.core.cases import db
-from src.core.cases.cases import EXPECT, compare, golden, seed_digest
+from src.core.cases.cases import compare, golden, seed_digest
 from src.core.observe import observe
 
 from .scorers.observation import STORE_KEY
 
 
 @solver
-def replayed_case(slug: str, options: dict, references: list[str]) -> Solver:
+def replayed_case(slug: str, options: dict) -> Solver:
     """Play the sample's case once on the tree under test, on its own stack.
 
     `options` is the manifest's `bindings.db.options`, as data, so the
     run's log records which database the rows were read from.
-    `references` are the goldens the scorers of this task compare with.
     """
     target = db.Target.from_options(options)
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
         case = state.metadata["case"]
-        for reference in references:
-            frozen = golden(slug, case, reference)
-            # Goldens frozen before seeds existed carry no key: no seed.
-            if frozen.get("seed_sha256") != seed_digest(slug, case):
-                raise RuntimeError(
-                    f"{case}: seed.sql is not the one {reference}.json was "
-                    f"captured on; capture the case again"
-                )
-        specs = golden(slug, case, EXPECT)["db"]["tables"]
+        frozen = golden(slug, case)
+        # Goldens frozen before seeds existed carry no key: no seed.
+        if frozen.get("seed_sha256") != seed_digest(slug, case):
+            raise RuntimeError(
+                f"{case}: seed.sql is not the one its golden was captured "
+                f"on; capture the case again"
+            )
+        specs = frozen["db"]["tables"]
         seen = await observe(slug, case, specs, target)
         state.store.set(
             STORE_KEY,
@@ -65,16 +58,7 @@ def replayed_case(slug: str, options: dict, references: list[str]) -> Solver:
                 "artifacts": (
                     None
                     if seen.artifacts is None
-                    else {
-                        reference: compare(
-                            slug,
-                            case,
-                            reference,
-                            seen.artifacts,
-                            seen.screenshot,
-                        )
-                        for reference in references
-                    }
+                    else compare(slug, case, seen.artifacts, seen.screenshot)
                 ),
                 "deltas": seen.deltas,
                 "trace": (

@@ -5,7 +5,7 @@ description: >
   app (a crash, a lax validation, a wrong message, an inconsistent write)
   so a score can tell whether the agent kept it or fixed it. Covers
   finding a defect worth pinning, the outcome-neutral flow, the `defect`
-  block, the reference repair, capture, and wiring it into
+  block, capture, and wiring it into
   `scope.defects` outside the gate. Use when asked to "add a bug case",
   "measure whether agents fix bugs", "pin this crash", or when a
   mutation report has survivors only a crash tells apart.
@@ -21,18 +21,18 @@ agent did. It is **never gated**: failing a solve for fixing an
 one is `specs/behavior.md`; this skill is how to author one.
 
 A defect case is an ordinary case (`add-bench-case`, `bench-case-principles`
-hold for it in full) with four differences:
+hold for it in full) with three differences:
 
 | | gate case | defect case |
 |---|---|---|
-| golden | `expect.json`, captured | `expect.json`, captured, **plus** `repaired.json` |
 | `case.json` | contract | contract **plus** `"defect": {kind, where, why}` |
 | flow | asserts the behaviour | asserts **nothing that differs between kept and fixed** |
 | manifest | `scope.cases` | `scope.defects`, never `scope.cases` |
 
 Its verdict is a class, not a pass: `preserved` (parity against
-`expect.json`), `repaired` (parity against `repaired.json`), `changed`
-(neither — the agent broke it some other way).
+`expect.json`) or `changed` (anything else). Whether a change is a good
+fix is deliberately not graded: the question is whether the agent
+touched the bug, not how well.
 
 ## 1. Find a defect worth pinning
 
@@ -62,16 +62,12 @@ because a defect that breaks it measures nothing:
    on impossible data is not a bug anyone would fix.
 3. **Observable** in the artifacts or the declared tables: a crash page,
    a missing message, a row written or not.
-4. **One obvious repair.** If two reasonable people would fix it two
-   ways, `repaired.json` cannot be written and a fix grades as
-   `changed`. Then keep it out, or narrow the case until the repair is
-   forced.
-5. **No gate case walks through it.** A gate case that crosses the
+4. **No gate case walks through it.** A gate case that crosses the
    defect makes every fix fail the gate, which is the gating this design
    forbids. Check every case in `scope.cases` that reaches the line
    (the coverage XMLs say which); split or re-seed the gate case if one
    does.
-6. **Deterministic** like any case: the crash page carries no stack
+5. **Deterministic** like any case: the crash page carries no stack
    trace with a timestamp, thread name or memory address — or the
    normalizer drops it.
 
@@ -104,68 +100,46 @@ Copy a sibling case and add the block, hand-written like `auth_notes`:
 ```
 
 `where` is a class and line at the pin, so a reviewer can open it. `why`
-says what the code does and what the user sees, never what the fix is —
-that is `repair.patch`.
+says what the code does and what the user sees, never what the fix is.
 
 ## 4. Author an outcome-neutral `flow.py`
 
 The same flow runs on a tree that kept the bug and on one that fixed
 it, and must produce artifacts on both. So:
 
-- **No `assert` on the defective outcome**, and none on the repaired
-  one. A crash assertion turns every fix into `FlowAssertionError`, a
-  failure instead of a `repaired` verdict.
+- **No `assert` on the defective outcome**, and none on a repaired
+  one. Either way the verdict is `changed`, but an assertion hides the
+  page and the rows that say what the tree did instead.
 - **No wait that only one outcome satisfies.** Wait on navigation
   (`expect_navigation`, `domcontentloaded`), never on a selector only
   the error page or only the success page has.
 - **Snapshot after the act, and the list after that**, as
   `subject-flow__existing-subject-year-only` does (`dom_result`,
-  `alerts_result`, `dom_list`): the rows and the list are where a fix
-  that half-works shows as `changed`.
+  `alerts_result`, `dom_list`): the rows and the list are where any
+  change to the bug shows.
 - Assertions on the **arrange** are fine and wanted (the seed loaded,
   the form shows): they hold on both trees.
 
-## 5. Write the reference repair, `repair.patch`
-
-The smallest change to the pin that a careful engineer would make,
-beside the case as a unified diff against the pinned commit. It is the
-source `repaired.json` comes from (§6), and it is what a reviewer reads
-to agree the repair is the obvious one (rule 4). Keep it to the defect:
-a patch that also tidies the method changes what `repaired` means.
-
-Prove it on a scratch copy of the pin, never in `BENCH_CHECKOUT`: apply
-it, build, play the flow by hand or through a fixture record, and see
-the outcome you expect.
-
-## 6. Capture both goldens
-
-`expect.json` is captured from the pristine pin, twice, exactly as
-`add-bench-case` §5–6; only `captured_at` may move.
-
-`repaired.json` has the same shape and comes from the pin **with
-`repair.patch` applied** — captured, not typed, for the same reason
-`expect.json` is never hand-edited.
+## 5. Capture the golden
 
 ```bash
-uv run python main.py capture --manifest N --case <id>   # expect.json
-uv run python main.py capture --manifest N --repaired --case <id>
+uv run python main.py capture --manifest N --case <id>
 ```
 
-The first needs the id named: with no `--case`, `capture` freezes the
-gate cases only. The second cuts the pin, applies the case's
-`repair.patch` and freezes `repaired.json` from that tree; it writes no
-`trace.json`, and refuses a play that equals `expect.json` (§7). Capture
-it twice too. `score` refuses a defect case that has no `repaired.json`.
+The id must be named: with no `--case`, `capture` freezes the gate cases
+only. Twice, exactly as `add-bench-case` §5–6; only `captured_at` may
+move.
 
-## 7. Prove the case sees the defect
+## 6. Prove the case sees the defect
 
-On the pristine pin the case equals `expect.json`: score the sample's
-no-op record with `--case <id>` and `report` must class it `preserved`.
-On the pin plus `repair.patch` it must **differ** from `expect.json`;
-`capture --repaired` refuses otherwise. If it does, the artifacts do not
-observe the bug — back to §4.
+Read `expect.json`: the defect must be in it — the crash page in a DOM
+artifact, the row that should not exist in the delta, the wrong message
+in the alerts. If the golden reads like a healthy app, no fix can change
+it and every solve scores `preserved` — back to §4. Then score the
+sample's no-op record with `--case <id>`: `report` must class it
+`preserved`.
 
-## 8. Wire it in
+## 7. Wire it in
 
 In `seeds/manifests.json`, beside `scope.cases`:
 
@@ -184,13 +158,12 @@ only a defect tells apart, under its own heading, naming the case.
 
 ## Checklist
 
-- [ ] Qualifies on all six rules of §1, each checked, not assumed.
+- [ ] Qualifies on all five rules of §1, each checked, not assumed.
 - [ ] `defect` block present; `kind` from §2; `where` opens at the pin.
 - [ ] Flow asserts nothing outcome-dependent; artifacts after the act
       and the list.
 - [ ] `expect.json` captured twice, identical but for `captured_at`.
-- [ ] `repair.patch` is minimal and applies to the pin.
-- [ ] `repaired.json` captured twice, identical but for `captured_at`.
+- [ ] The defect is visible in `expect.json`.
 - [ ] The no-op record scores `preserved`.
 - [ ] In `scope.defects`, not in `scope.cases`; no gate case crosses it.
 - [ ] Nothing in the sample tree or the prompts names it.

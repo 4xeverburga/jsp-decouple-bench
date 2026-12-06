@@ -102,7 +102,7 @@ algorithm and the shape rules — all of it in `core`.
 
 | file | role |
 |---|---|
-| `cases.py` | play a case's flow (`drive`), read a golden by reference (`expect`, or a defect case's `repaired`), compare artifacts (`compare`) and rows (`rows_differing`) with it, read its hand-written contract |
+| `cases.py` | play a case's flow (`drive`), read its golden, compare artifacts (`compare`) and rows (`rows_differing`) with it, read its hand-written contract |
 | `delta.py` | before/after table deltas — the algorithm the goldens froze, so capture and replay agree |
 | `db.py` | table snapshots through the case's stack (`compose exec`), in the manifest's dialect |
 | `tabular.py` | the TSV parser every SQL client shares |
@@ -130,13 +130,6 @@ Then write `expect.json` (`sample`, `case`, `sample_commit`,
 spans `trace.json` (`traces.base.freeze`). It is host-side for the
 same reason scoring is, and it never compares against the golden it
 replaces.
-
-`capture --repaired` writes a defect case's second golden,
-`repaired.json`: `cli.capture` cuts the pin, applies the case's
-`repair.patch` (`solves.apply`) and the same play is frozen from that
-tree, one tree per case. It writes no trace base, and refuses a play that
-equals `expect.json`: a case that cannot tell the fix from the bug
-measures nothing.
 
 ## `src/controls`
 
@@ -179,7 +172,7 @@ manifest again before any kill rate is quoted.
 |---|---|
 | `cli.py` | `task`, `score`, `capture`, `coverage`, `mutation`, `manifests`; the run id the two phases share |
 | `samples.py` | `(source, case)` pairs as Inspect `Sample`s |
-| `replay.py` | the score phase's solver: `observe`s a case once, compares its page with each golden the task's scorers name, keeps what it saw in the Task store |
+| `replay.py` | the score phase's solver: `observe`s a case once, compares its page with the golden, keeps what it saw in the Task store |
 | `label.py` | the stand-in eval model a score log is labelled with: the solve's `answer_model` |
 | `scorers/` | one module per gate, `metrics.all_must_pass`, and `observation` — where the replay leaves what it saw |
 | `agents/` | the agents a solve can run |
@@ -195,7 +188,7 @@ manifest again before any kill rate is quoted.
 
 | file | role |
 |---|---|
-| `parity.py` | `functional_parity`: browser artifacts and database rows, compared; `defect_preserved` and `defect_repaired`, the same comparison on a defect case against each of its goldens |
+| `parity.py` | `functional_parity`: browser artifacts and database rows, compared; `defect_preserved`, the same comparison on a defect case, ungated |
 | `similarity.py` | `trace_similarity`: a deterministic floor, then the judge |
 | `judge.py` | the score profile's model, the verdict schema, the conjunction |
 | `judge.md` | the judge's prompt — the bench's, never the agent's |
@@ -211,8 +204,6 @@ expect.json    # frozen golden (captured by `main.py capture`, never hand-writte
 trace.json     # frozen trace base, condensed spans of that same capture
 flow.py        # Playwright flow: `run(page, base_url) -> artifacts`
 seed.sql       # optional: the case's own rows, loaded after the dump
-repair.patch   # defect cases only: the reference fix, a diff against the pin
-repaired.json  # defect cases only: the golden of the pin with that fix
 images/        # optional step shots kept from an investigation
 ```
 

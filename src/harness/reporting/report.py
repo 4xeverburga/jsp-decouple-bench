@@ -8,10 +8,10 @@ stand behind a verdict are columns, never a filter. A solve with no score
 still gets a row, its verdicts empty, so what is missing shows.
 
 A manifest's defect cases are outside every gate. Each gets one row whose
-verdict is a class, derived from its two comparisons: `preserved` (the
-tree plays as the pristine app, bug included), `repaired` (as the pin with
-the reference repair), `changed` (neither). They are counted per solve
-and per profile, never folded into a gate or a case rate.
+verdict is a class: `preserved` (the tree plays as the pristine app, bug
+included) or `changed` (it does not — whether the bug was fixed well is
+not asked). They are counted per solve and per profile, never folded into
+a gate or a case rate.
 """
 
 import csv
@@ -31,8 +31,8 @@ SCORERS = {
     "trace_similarity": "trace_similarity",
 }
 SHORT = {"parity": "parity", "trace_similarity": "trace"}
-DEFECT_SCORERS = ("defect_preserved", "defect_repaired")
-DEFECT_CLASSES = ("preserved", "repaired", "changed")
+DEFECT_SCORER = "defect_preserved"
+DEFECT_CLASSES = {"pass": "preserved", "fail": "changed", "error": "error"}
 
 SOLVE_COLUMNS = [
     "run",
@@ -58,7 +58,6 @@ SOLVE_COLUMNS = [
     "case_errors",
     "defects",
     "defects_preserved",
-    "defects_repaired",
     "defects_changed",
     "defects_version",
     "solve_status",
@@ -106,7 +105,6 @@ PROFILE_COLUMNS = [
     "trace_case_rate",
     "defects",
     "defects_preserved",
-    "defects_repaired",
     "defects_changed",
     "median_solve_s",
     "median_output_tokens",
@@ -239,28 +237,17 @@ def _defect_verdicts(found: list[Phase]) -> dict:
     for phase in found:
         if phase.phase != "score" or phase.status != "success":
             continue
-        if not set(DEFECT_SCORERS) <= set(phase.scorers):
+        if DEFECT_SCORER not in phase.scorers:
             continue
         for sample in samples(phase):
             case = (sample.metadata or {}).get("case") or str(sample.id)
-            kept, fixed = (verdict(sample, name) for name in DEFECT_SCORERS)
+            kept = verdict(sample, DEFECT_SCORER)
             latest[(phase.run, phase.manifest)][phase.version][case] = {
-                "class": _defect_class(kept, fixed),
-                "explanation": explanation(sample, DEFECT_SCORERS[0]),
+                "class": DEFECT_CLASSES[kept],
+                "explanation": explanation(sample, DEFECT_SCORER),
                 "phase": phase,
             }
     return latest
-
-
-def _defect_class(kept: str, fixed: str) -> str:
-    """One class from the two comparisons; unmeasured is not `changed`."""
-    if "error" in (kept, fixed):
-        return "error"
-    if kept == "pass":
-        return "preserved"
-    if fixed == "pass":
-        return "repaired"
-    return "changed"
 
 
 def _defects(row: dict, sample: str, versions: dict | None) -> list[dict]:
@@ -288,7 +275,7 @@ def _defects(row: dict, sample: str, versions: dict | None) -> list[dict]:
         )
     row["defects"] = len(graded)
     row["defects_version"] = version
-    for name in DEFECT_CLASSES:
+    for name in ("preserved", "changed"):
         row[f"defects_{name}"] = sum(
             seen["class"] == name for seen in graded.values()
         )
@@ -429,7 +416,6 @@ def _profiles(rows: list[dict]) -> list[dict]:
                 "trace_case_rate": _case_rate(group, "trace"),
                 "defects": _total(group, "defects"),
                 "defects_preserved": _total(group, "defects_preserved"),
-                "defects_repaired": _total(group, "defects_repaired"),
                 "defects_changed": _total(group, "defects_changed"),
                 "median_solve_s": _median(group, "solve_working_s"),
                 "median_output_tokens": _median(group, "output_tokens"),

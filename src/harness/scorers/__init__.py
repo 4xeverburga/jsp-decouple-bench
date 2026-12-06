@@ -8,13 +8,12 @@
 """
 
 from .metrics import all_must_pass, share
-from .parity import defect_preserved, defect_repaired, parity
+from .parity import defect_preserved, parity
 from .similarity import trace_similarity
 
 __all__ = [
     "all_must_pass",
     "defect_preserved",
-    "defect_repaired",
     "parity",
     "share",
     "trace_similarity",

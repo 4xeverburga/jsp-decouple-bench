@@ -170,16 +170,6 @@ def materialise(repo: Path, pin: str) -> Path:
             shutil.rmtree(root)
 
 
-def apply(tree: Path, patch: bytes) -> None:
-    """A diff against the pin, applied to a tree `materialise` cut."""
-    try:
-        _git(tree, ["apply", "--whitespace=nowarn", "-"], patch)
-    except subprocess.CalledProcessError as error:
-        raise RuntimeError(
-            f"the patch does not apply to the pin: {error.stderr.decode()}"
-        ) from error
-
-
 def location(run_id: str) -> Path:
     return settings.SOLVES / run_id
 

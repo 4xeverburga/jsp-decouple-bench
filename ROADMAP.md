@@ -67,18 +67,18 @@ What is done, what is next, and what is parked. Decisions of record live in
    modernization study scores preserved, regressed, repaired and
    unrepaired apart.
    The machinery exists (`specs/behavior.md`, "Defect cases";
-   `.agents/skills/add-defect-case`): `scope.defects`, `repair.patch`
-   and `repaired.json` captured from the patched pin, a second score
-   log, and `preserved` / `repaired` / `changed` in the report. One
-   case so far, openclinica `subject-flow__existing-subject-year-only`
-   (a crash, `AddNewSubjectServlet` L562); the no-op scores `preserved`.
+   `.agents/skills/add-defect-case`): `scope.defects`, a second score
+   log, and `preserved` / `changed` in the report. Whether a fix is a
+   good one is not asked: frontier models fix what they touch, the
+   question is whether they touch it. One case so far, openclinica
+   `subject-flow__existing-subject-year-only` (a crash,
+   `AddNewSubjectServlet` L562); the no-op scores `preserved`.
    Remaining:
    - one case says nothing: several per sample, of different kinds
      (crash, lax validation, wrong message), before a share is quoted;
-   - a fixture record that is the pin plus a `repair.patch`, scored
-     beside the no-op, to prove `repaired` as the no-op proves
-     `preserved`;
-   - score the defects on the solves already kept: they cost no solve.
+   - score the defects on the solves already kept: they cost no solve;
+   - `changed` cannot tell a fix from a regression at the same spot;
+     read the diff before quoting one as a fix.
 
 ## Parked
 

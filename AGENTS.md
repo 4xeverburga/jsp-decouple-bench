@@ -160,11 +160,10 @@ free port of its own.
 
 A manifest's `scope.defects` are cases that pin a bug of the pristine
 app. They are never gated and never in `scope.cases`: `score` grades
-them in a second log, against `expect.json` (the tree kept the bug) and
-against `repaired.json` (it fixed it), and `report` classes each as
-`preserved`, `repaired` or `changed`. `capture --manifest N --repaired`
-freezes `repaired.json` from the pin with the case's `repair.patch`
-applied; `capture --case ID` freezes a defect case's `expect.json` when
+them in a second log, against their own `expect.json`, and `report`
+classes each as `preserved` (the tree kept the bug) or `changed` (it
+did not; how well it was fixed is not asked). `capture --case ID`
+freezes a defect case's golden when
 it is named. Coverage and mutation read `scope.cases` only. A share of
 defects is quoted only with several per sample, of different kinds.
 

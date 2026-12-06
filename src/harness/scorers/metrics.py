@@ -13,11 +13,11 @@ def share() -> Metric:
     """The fraction that passed: a measurement, never a gate.
 
     For the defect cases only, where neither answer is the right one: how
-    many bugs a tree kept, how many it fixed.
+    many of the pristine app's bugs a tree still plays as they were.
     """
 
     def compute(scores: list[SampleScore]) -> Value:
-        values = [float(score.score.value) for score in scores]
+        values = [score.score.as_float() for score in scores]
         return sum(values) / len(values) if values else 0.0
 
     return compute
@@ -26,7 +26,7 @@ def share() -> Metric:
 @metric
 def all_must_pass() -> Metric:
     def compute(scores: list[SampleScore]) -> Value:
-        values = [float(score.score.value) for score in scores]
+        values = [score.score.as_float() for score in scores]
         return min(values) if values else 0.0
 
     return compute

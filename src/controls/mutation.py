@@ -14,13 +14,7 @@ from tabulate import tabulate
 
 import settings
 from src.core.cases import db
-from src.core.cases.cases import (
-    EXPECT,
-    FlowAssertionError,
-    compare,
-    drive,
-    golden,
-)
+from src.core.cases.cases import FlowAssertionError, compare, drive, golden
 from src.core.cases.delta import canonical, delta_table
 from src.core.observe import arrange
 from src.core.stack import Stack, running
@@ -251,12 +245,10 @@ def _killed(slug: str, case: str, seen: dict) -> str | None:
     """What parity would fail this case on, or None if it would pass."""
     if seen["failure"] is not None:
         return f"flow failed: {seen['failure']}"
-    shown = compare(
-        slug, case, EXPECT, seen["artifacts"], seen["screenshot"]
-    )
+    shown = compare(slug, case, seen["artifacts"], seen["screenshot"])
     if shown["screenshot"]:
         (settings.ROOT / shown["screenshot"]).unlink(missing_ok=True)
-    tables = golden(slug, case, EXPECT)["db"]["tables"]
+    tables = golden(slug, case)["db"]["tables"]
     rows = [
         f"db:{table}"
         for table, spec in tables.items()
@@ -270,7 +262,7 @@ async def _play(
     slug: str, case: str, override: Path, service: str, target: db.Target
 ) -> dict:
     """One case on a fresh stack running the mutant: what parity sees."""
-    specs = golden(slug, case, EXPECT)["db"]["tables"]
+    specs = golden(slug, case)["db"]["tables"]
     failure = artifacts = shot = None
     async with running(slug, (override,)) as stack:
         await arrange(stack, slug, case, target)
