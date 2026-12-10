@@ -293,6 +293,9 @@ places together.
   at least 80% of its non-equivalent slice mutants killed. A pass on
   cases of unmeasured power says nothing; measure the cases before
   spending a solve or a score on them.
+  `score` enforces it for task types with `mutation_gate`
+  (`src/controls/README.md`); `oneshot_decoupling` has no slice to
+  mutate, so its cases stay unmeasured and its scores say so.
 - On a no-op run parity must be green. If it is red, the source or the
    environment is wrong and no score on it means anything.
 - read the trace: what the agent actually read, and whether any path left its

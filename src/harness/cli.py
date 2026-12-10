@@ -40,7 +40,7 @@ from src.core import solves
 from src.core.compose import sample_env, solve_compose
 from src.core.seeds import manifest as load_manifest
 from src.core.seeds import manifests as all_manifests
-from src.core.seeds import pin
+from src.core.seeds import pin, task_type
 from src.harness import reporting
 
 TASKS = settings.ROOT / "main.py"
@@ -289,6 +289,7 @@ def score(
         manifest_id, cases, scorers
     )
     _match(run, record, manifest_id, chosen)
+    _measured(chosen)
     wanted_scorers = _chosen_scorers(chosen, scorers)
     slug = chosen["sample"]
     env_dir = sample_env(slug)
@@ -349,6 +350,23 @@ def _match(run: str, record: dict, manifest_id: int, chosen: dict) -> None:
             f"manifest {record['manifest_id']}); manifest {manifest_id} is "
             f"{chosen['name']}"
         )
+
+
+def _measured(chosen: dict) -> None:
+    """Refuse a manifest whose cases have no mutation report to vouch.
+
+    A pass on cases of unmeasured power says nothing, so a task type that
+    has a slice to mutate is graded only once its report clears the bar.
+    """
+    if not task_type(chosen["task_type"])["mutation_gate"]:
+        return
+    try:
+        verdict = mutating.quotable(
+            chosen, settings.MUTATION_MIN_KILLED_PERCENT
+        )
+    except ValueError as error:
+        raise SystemExit(f"manifest {chosen['name']}: {error}") from error
+    print(f"[mutation] {chosen['name']} v{chosen['version']}: {verdict}")
 
 
 def _grade(

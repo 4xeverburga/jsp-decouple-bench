@@ -2,6 +2,8 @@
 
 **120/150 killed (80%)** (a fixed sample of 150 of 152); 0 non-viable, not counted.
 
+Equivalent: 8
+
 Killed mutants are in report.json. Below, every other one: a survivor is a case still missing or an equivalent mutant.
 
 | class          |   line | method                 | operator                            | mutant                                                                                     | status      | by   |

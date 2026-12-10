@@ -148,6 +148,7 @@ PIT_JUNIT_VERSION = "4.13.2"
 # A manifest with more mutants than this grades a uniform sample of them,
 # chosen by the mutants' digests so every run picks the same ones.
 MUTATION_SAMPLE = _integer("MUTATION_SAMPLE")
+MUTATION_MIN_KILLED_PERCENT = _integer("MUTATION_MIN_KILLED_PERCENT")
 TOOLS = OUT / "tools"
 JACOCO_VERSION = _text("JACOCO_VERSION")
 JACOCO_AGENT_SHA256 = _text("JACOCO_AGENT_SHA256")

@@ -479,6 +479,8 @@ def _report(manifest: dict, results: list, total: int, out: Path) -> Path:
             f"**{counts['killed']}/{scored} killed ({score})**{sampled}; "
             f"{counts['non_viable']} non-viable, not counted.",
             "",
+            "Equivalent: unread",
+            "",
             "Killed mutants are in report.json. Below, every other one: a "
             "survivor is a case still missing or an equivalent mutant.",
             "",
@@ -490,3 +492,51 @@ def _report(manifest: dict, results: list, total: int, out: Path) -> Path:
     written = out / "report.md"
     written.write_text(text)
     return written
+
+
+HEADER = re.compile(
+    r"^# Mutation — (?P<name>\S+) v(?P<version>\d+), PIT \S+$", re.M
+)
+KILLED = re.compile(r"^\*\*(?P<killed>\d+)/(?P<scored>\d+) killed", re.M)
+EQUIVALENT = re.compile(r"^Equivalent: (?P<count>\d+|unread)$", re.M)
+
+
+def quotable(manifest: dict, minimum: int) -> str:
+    """The committed report's verdict on a manifest's cases, or a refusal.
+
+    Reads `samples/<sample>/mutation/<name>.md`: the report `run` wrote,
+    copied there, with its survivors read and an `Equivalent: N` line
+    counting the ones that reading found equivalent. Raises `ValueError`
+    when the report is missing, of another version, still unread, or kills
+    fewer than `minimum` percent of the non-equivalent mutants.
+    """
+    path = (settings.SAMPLES / manifest["sample"] / "mutation"
+            / f"{manifest['name']}.md")
+    if not path.is_file():
+        raise ValueError(f"{path} is missing: run `main.py mutation` first")
+    text = path.read_text()
+    header, killed, equivalent = (
+        HEADER.search(text), KILLED.search(text), EQUIVALENT.search(text)
+    )
+    if header is None or killed is None or equivalent is None:
+        raise ValueError(
+            f"{path} has no header, killed count or `Equivalent: N` line"
+        )
+    if (header["name"], int(header["version"])) != (
+        manifest["name"], manifest["version"]
+    ):
+        raise ValueError(
+            f"{path} measures {header['name']} v{header['version']}; the "
+            f"manifest is {manifest['name']} v{manifest['version']}"
+        )
+    if equivalent["count"] == "unread":
+        raise ValueError(f"{path}: read its survivors and count equivalents")
+    graded = int(killed["scored"]) - int(equivalent["count"])
+    share = 100 * int(killed["killed"]) / graded if graded else 0
+    verdict = (
+        f"{killed['killed']}/{graded} non-equivalent mutants killed "
+        f"({share:.0f}%)"
+    )
+    if share < minimum:
+        raise ValueError(f"{path}: {verdict}, under {minimum}%")
+    return verdict

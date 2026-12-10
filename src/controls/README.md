@@ -154,6 +154,16 @@ The score is killed over killed + survived + no_coverage. A survivor is
 a case to write or an equivalent mutant (no observable behaviour tells
 it apart); which, is read from the source, never assumed.
 
+The report is committed as `samples/<sample>/mutation/<manifest>.md`
+once its survivors are read, and its `Equivalent: unread` line is
+replaced with the number of mutants that reading found equivalent.
+`score` reads it for every task type with `mutation_gate` set
+(`seeds/task_types.json`): it refuses a manifest whose report is
+missing, of another version, still unread, or kills fewer than
+`MUTATION_MIN_KILLED_PERCENT` of killed + survived + no_coverage minus
+the equivalent ones. A mutant the page prevents or a fresh stack cannot
+reach is not equivalent: it stays in the count.
+
 One PIT serves every sample: it only reads their bytecode, so its JVM can
 be newer than theirs. Measured with 1.30.2 on JDK 21: Java 5 and 7
 classes of all three samples, and every exported mutant loaded on their
