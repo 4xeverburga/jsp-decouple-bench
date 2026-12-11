@@ -97,7 +97,7 @@ cp bench.env.example bench.env  # once per checkout; settings.py reads only it
 export BENCH_CHECKOUT=/abs/checkout
 
 uv run python main.py task --manifest 3 \
-    --profile opencode-v1-deepseek-flash-medium      # prints run: <id>
+    --profile react-deepseek-flash-41-high      # prints run: <id>
 uv run python main.py score --manifest 3 --run <id> \
     --score-profile judge-claude-haiku-5.5-high
 ```

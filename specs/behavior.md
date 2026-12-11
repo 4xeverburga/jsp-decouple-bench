@@ -84,7 +84,7 @@ export BENCH_SAMPLE_ENV=$PWD/samples/mamute/env SOLVE_ROOT=/workspace
 set -a; . bench.env; set +a                          # the profile's keys
 uv run inspect eval main.py@decouple_slice \
   -T manifest_id=3 -T phase=solve -T run=$RUN \
-  -T profile=opencode-v1-deepseek-flash-medium \
+  -T profile=react-deepseek-flash-41-high \
   -T scorers='[functional_parity]' -T cases='[]' \
   --model openai-api/opencode-go/deepseek-v4.1-flash
 ```

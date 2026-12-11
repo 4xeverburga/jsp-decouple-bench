@@ -10,9 +10,9 @@ where it keeps its session record, the credential it insists on before it
 will start, and the arguments only it takes. Every one of those five
 things is a way a CLI varies:
 
-    param   the keyword that carries the wire model. ``opencode`` and
-            ``gemini`` name it after themselves, ``claude`` calls it
-            ``model_config``; the rest call it ``model``
+    param   the keyword that carries the wire model. ``gemini`` names
+            it after itself, ``claude`` calls it ``model_config``; the
+            rest call it ``model``
     prefix  what the CLI puts in front of that name before it asks the
             bridge — ``codex`` serves it as ``inspect/<name>``
     state   where the CLI keeps its session record inside the sandbox
@@ -24,7 +24,7 @@ its ``param`` is ``None``, so no name is ever asked for and the eval's own
 model answers. That ``None`` is the whole difference a caller can see —
 there is no branch on the name anywhere.
 
-Only ``opencode`` has been shown to run here end to end. A new CLI agent
+Only ``claude`` has been shown to run here end to end. A new CLI agent
 must be read before its run is quoted: its version must know the wire name,
 and its sandbox must carry the toolchain it expects.
 """
@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from typing import Any, Callable
 
 from inspect_ai.model import Model
-from inspect_swe import claude_code, codex_cli, gemini_cli, opencode
+from inspect_swe import claude_code, codex_cli, gemini_cli
 
 from . import react
 
@@ -50,14 +50,6 @@ class Agent:
 
 
 AGENTS = {
-    "opencode": Agent(
-        solver=opencode,
-        param="opencode_model",
-        prefix="",
-        state="/root/.local/share/opencode",
-        env={"OPENCODE_API_KEY": "sk-none"},
-        extra={},
-    ),
     "codex": Agent(
         solver=codex_cli,
         param="model",

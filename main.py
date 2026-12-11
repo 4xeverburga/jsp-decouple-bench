@@ -35,7 +35,6 @@ own, with `defect_preserved` in place of the gates: the same task, over
 other cases, reduced by a share and never a gate.
 """
 
-import base64
 import os
 import sys
 import uuid
@@ -107,6 +106,10 @@ async def capture_solution(state: TaskState) -> None:
     await _keep_agent(run, agent)
 
 
+# Outside the state directory, so the archive does not contain itself.
+SESSION_ARCHIVE = "/tmp/agent-session.tar"
+
+
 async def _keep_agent(run: str, agent: str) -> None:
     """Copy a CLI session record out before the sandbox is removed.
 
@@ -114,24 +117,33 @@ async def _keep_agent(run: str, agent: str) -> None:
     the run, so CLI tool calls are kept from the agent's state directory.
     Native ReAct has no separate state directory; its tool calls are in the
     Inspect eval log.
+
+    The archive goes through a file, not through `exec`'s stdout: Inspect
+    keeps only the last 10 MiB of that, and a session past ~7.5 MB came
+    out as the tail of a tar with its database missing. `read_file` raises
+    past its own limit instead of truncating, so a copy that fails says so.
     """
     state = agents.state(agent)
     if state is None:
         return
     try:
         box = host_sandbox()
+    except Exception:  # no sandbox left
+        return
+    try:
         done = await box.exec(
-            [
-                "sh",
-                "-c",
-                f"cd {state} && tar -cf - . | base64 -w0",
-            ]
+            ["tar", "-cf", SESSION_ARCHIVE, "-C", state, "."]
         )
-    except Exception:  # no sandbox left, or nothing to copy
+        if done.returncode != 0:
+            raise RuntimeError(done.stderr.strip())
+        archive = await box.read_file(SESSION_ARCHIVE, text=False)
+    except Exception as error:
+        print(
+            f"run {run}: the {agent} session record was not kept: {error}",
+            file=sys.stderr,
+        )
         return
-    if done.returncode != 0 or not done.stdout.strip():
-        return
-    solves.keep_agent(run, base64.b64decode(done.stdout))
+    solves.keep_agent(run, archive)
 
 
 # The answering provider's gateway rejects a request that carries no session
