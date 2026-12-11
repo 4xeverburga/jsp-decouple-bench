@@ -25,6 +25,7 @@ import subprocess
 import sys
 import time
 import uuid
+from collections import deque
 from contextlib import asynccontextmanager
 from pathlib import Path
 from threading import Timer
@@ -39,6 +40,7 @@ from .seeds import sample
 # What `docker compose up` prints when the host port went to someone else
 # between the pick and the bind.
 PORT_TAKEN = re.compile(r"port is already allocated|address already in use")
+STREAM_TAIL_LINES = 40
 
 
 def _say(line: str) -> None:
@@ -46,7 +48,14 @@ def _say(line: str) -> None:
 
 
 class BuildError(RuntimeError):
-    pass
+    """The tree under test did not build: its own failure, not the bench's.
+
+    A build cut off by its timeout is not one: that is the host's.
+    """
+
+
+class StackTimeoutError(RuntimeError):
+    """A compose step outlived its timeout and was killed."""
 
 
 class PortTakenError(RuntimeError):
@@ -161,15 +170,23 @@ class Stack:
         timer = Timer(timeout, process.kill)
         timer.start()
         taken = False
+        tail: deque[str] = deque(maxlen=STREAM_TAIL_LINES)
         try:
             assert process.stdout is not None
             for line in process.stdout:
                 _say(line)
+                tail.append(line.rstrip())
                 taken = taken or PORT_TAKEN.search(line) is not None
             if process.wait() != 0:
                 if taken:
                     raise PortTakenError(f"compose {args[0]}: port taken")
-                raise RuntimeError(f"docker compose {args[0]} failed")
+                if timer.finished.is_set():
+                    raise StackTimeoutError(
+                        f"docker compose {args[0]} outlived {timeout} s"
+                    )
+                raise RuntimeError(
+                    f"docker compose {args[0]} failed:\n" + "\n".join(tail)
+                )
         finally:
             timer.cancel()
             process.kill()
@@ -201,6 +218,10 @@ class Stack:
                     ("up", "--no-start", "--build"),
                     settings.STACK_BUILD_TIMEOUT_S,
                 )
+            except (PortTakenError, StackTimeoutError):
+                raise
+            except RuntimeError as error:
+                raise BuildError(str(error)) from error
             finally:
                 build.close()
             try:
@@ -226,10 +247,10 @@ class Stack:
         lock = _await_build()
         try:
             self._stream(("build",), settings.STACK_BUILD_TIMEOUT_S)
+        except StackTimeoutError:
+            raise
         except RuntimeError as error:
-            raise BuildError(f"{self.project}: the tree does not build") from (
-                error
-            )
+            raise BuildError(str(error)) from error
         finally:
             lock.close()
 

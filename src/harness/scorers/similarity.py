@@ -27,7 +27,7 @@ from src.core.traces import base, spans
 
 from . import judge
 from .metrics import all_must_pass
-from .observation import observation
+from .observation import observation, unbuilt_score
 
 MOVES = ("all", "writes")
 
@@ -68,6 +68,9 @@ def trace_similarity(
 
     async def score(state: TaskState, target_state: Target) -> Score:
         seen = observation(state)
+        failed = unbuilt_score(seen)
+        if failed is not None:
+            return failed
         case = seen["case"]
         if seen["trace"] is None:
             raise RuntimeError(

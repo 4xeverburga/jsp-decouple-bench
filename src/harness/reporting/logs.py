@@ -31,6 +31,7 @@ class Phase:
     created: str
     status: str
     wall_s: float
+    time_limit_s: int | None
 
 
 def phases(logs: Path) -> list[Phase]:
@@ -64,6 +65,7 @@ def phases(logs: Path) -> list[Phase]:
                 created=log.eval.created,
                 status=log.status,
                 wall_s=wall,
+                time_limit_s=log.eval.config.time_limit,
             )
         )
     return found

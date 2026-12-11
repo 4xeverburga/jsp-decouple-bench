@@ -27,7 +27,7 @@ from src.core.cases.cases import golden, rows_differing
 from src.core.cases.delta import summary
 
 from .metrics import all_must_pass, share
-from .observation import observation
+from .observation import observation, unbuilt_score
 
 
 def _db_differences(
@@ -64,6 +64,9 @@ def _compared(slug: str):
 
     async def score(state: TaskState, target_state: Target) -> Score:
         seen = observation(state)
+        failed = unbuilt_score(seen)
+        if failed is not None:
+            return failed
         case = seen["case"]
         trace = seen["trace"]
         failure = seen["failure"]

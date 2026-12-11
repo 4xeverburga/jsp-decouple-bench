@@ -202,9 +202,29 @@ def solve(manifest_id: int, profile: str, run: str, logs: str) -> None:
             resolved["answer_model"],
         )
         _require_success(logs, attempt, run, "solve")
+        _say_limit(run, solves.read(run))
     finally:
         _reclaim(slug, workspace.parent)
         _discard(workspace.parent)
+
+
+def _say_limit(run: str, record: dict) -> None:
+    """Say so when a limit, not the agent, ended the solve.
+
+    Inspect counts a sample cut off by its limit as a success, so nothing
+    else on the terminal tells it apart from an agent that finished.
+    """
+    hit = record["limit"]
+    if hit is None:
+        return
+    print(
+        f"solve of run {run} was ended by its {hit['type']} limit "
+        f"({hit['message']}; budget "
+        f"{record['solve_time_limit_minutes']} min): the tree is what "
+        f"the agent had left at that point",
+        file=sys.stderr,
+        flush=True,
+    )
 
 
 def _reclaim(slug: str, path: Path) -> None:

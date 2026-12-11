@@ -15,6 +15,10 @@ saw in the sample's store; the scorers only compare.
         "trace": "out/traces/<slug>/<case>-<hash>.jsonl" | None,
     }
 
+A tree that does not build is the agent's failure and is graded as one:
+the store says so (`unbuilt`) and every scorer fails the case on it. A
+build the host cut off is not, and stays an error.
+
 What is stored is an observation, not a verdict: the deltas are the rows
 the flow changed, keyed and filtered by the golden's own table specs, so
 the scorer can compare them; whether they match is the scorer's call.
@@ -26,8 +30,9 @@ import settings
 from src.core.cases import db
 from src.core.cases.cases import compare, golden, seed_digest
 from src.core.observe import observe
+from src.core.stack import BuildError
 
-from .scorers.observation import STORE_KEY
+from .scorers.observation import STORE_KEY, unbuilt
 
 
 @solver
@@ -49,7 +54,11 @@ def replayed_case(slug: str, options: dict) -> Solver:
                 f"on; capture the case again"
             )
         specs = frozen["db"]["tables"]
-        seen = await observe(slug, case, specs, target)
+        try:
+            seen = await observe(slug, case, specs, target)
+        except BuildError as error:
+            state.store.set(STORE_KEY, unbuilt(case, str(error)))
+            return state
         state.store.set(
             STORE_KEY,
             {

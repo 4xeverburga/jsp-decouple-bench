@@ -41,6 +41,8 @@ import uuid
 from pathlib import Path
 
 from inspect_ai import Task, task
+from inspect_ai.event import SampleLimitEvent
+from inspect_ai.log import transcript
 from inspect_ai.model import GenerateConfig, Model, get_model
 from inspect_ai.solver import TaskState
 from inspect_ai.util import sandbox as host_sandbox
@@ -101,9 +103,28 @@ async def capture_solution(state: TaskState) -> None:
             # A manifest's prompt is versioned, so a tree from one version
             # cannot be compared with another: say which one produced it.
             "manifest_version": state.metadata["manifest_version"],
+            # How the solve ended and what it was allowed, kept here
+            # because the eval log can be moved or lost and the tree
+            # alone cannot tell a finished agent from one cut off.
+            "solve_time_limit_minutes": load_manifest(
+                state.metadata["manifest_id"]
+            )["solve_time_limit_minutes"],
+            "limit": _limit_hit(),
         },
     )
     await _keep_agent(run, agent)
+
+
+def _limit_hit() -> dict | None:
+    """The limit that ended the sample, from its transcript; `None`: none."""
+    for event in reversed(transcript().events):
+        if isinstance(event, SampleLimitEvent):
+            return {
+                "type": event.type,
+                "limit": event.limit,
+                "message": event.message,
+            }
+    return None
 
 
 # Outside the state directory, so the archive does not contain itself.

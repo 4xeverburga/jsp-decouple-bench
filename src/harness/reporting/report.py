@@ -62,6 +62,7 @@ SOLVE_COLUMNS = [
     "defects_version",
     "solve_status",
     "solve_limit",
+    "solve_budget_min",
     "solve_wall_s",
     "solve_working_s",
     "turns",
@@ -302,12 +303,20 @@ def _base(run: str, record: dict, solve: Phase | None, kept: Path) -> dict:
     patch = kept / "diff.patch"
     if patch.is_file():
         row.update(diffstat.count(patch))
+    # The record keeps the ending and the budget since they were added to
+    # it; older runs have them only in their log.
+    hit = record.get("limit")
+    row["solve_limit"] = hit["type"] if hit else ""
+    row["solve_budget_min"] = record.get("solve_time_limit_minutes", "")
     if solve is None:
         row["solve_status"] = "no-log"
         return row
     summary = samples(solve)[0]
     row["solve_status"] = "error" if summary.error else "success"
-    row["solve_limit"] = summary.limit or ""
+    if summary.limit:
+        row["solve_limit"] = summary.limit
+    if row["solve_budget_min"] == "" and solve.time_limit_s:
+        row["solve_budget_min"] = solve.time_limit_s // 60
     row["solve_wall_s"] = solve.wall_s
     row["solve_working_s"] = round(summary.working_time or 0, 1)
     row["turns"] = summary.turn_count or ""

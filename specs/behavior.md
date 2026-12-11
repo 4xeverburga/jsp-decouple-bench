@@ -120,7 +120,10 @@ task type.
    to files the pin tracks though its `.gitignore` names them; no build
    output), and `record.json`, with the pin's `commit_sha`, the
    `tree_sha256` of that tree, and the `sample` and `manifest_name` it was
-   solved for — `score` refuses a manifest whose sample or name differ. It then rebuilds the tree from both and
+   solved for — `score` refuses a manifest whose sample or name differ —
+   plus `solve_time_limit_minutes`, the budget it had, and `limit`, the
+   limit that ended it (`null` when the agent finished on its own); the
+   driver says so on stderr when one did. It then rebuilds the tree from both and
    compares the digest; a run that does not rebuild keeps `tree/` for a
    person to read, raises, and cannot be scored.
 
@@ -150,7 +153,10 @@ function `capture` froze the golden with:
 Then every scorer the manifest names judges that one run: the flow is
 played once, so two gates never grade two different runs of the app. A
 missing trace leaves parity's verdict alone and makes `trace_similarity`
-an error.
+an error. A tree whose image does not build is the agent's failure, not
+the bench's: the replay stores it as `unbuilt`, with the build's last
+lines, and every scorer fails the case on it. A build killed by
+`STACK_BUILD_TIMEOUT_S` is the host's, and stays an error.
 
 `score --scorer <name>` (repeatable) and `--case <id>` (repeatable) grade
 part of the manifest: a scorer is named from the manifest's own list, a case
