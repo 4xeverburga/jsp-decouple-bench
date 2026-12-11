@@ -118,7 +118,19 @@ solve_profiles:
     agent_model: none
     agent_version: none
     answer_model: anthropic/claude-sonnet-5-5
-    model_env: [ANTHROPIC_AUTH_TOKEN]
+    model_env: [ANTHROPIC_API_KEY]
+    reasoning_effort: medium
+    model_args: {}
+    compaction: CompactionAuto
+    context_window: 1000000
+    compaction_threshold: 0.9
+
+  react-claude-opus-55-medium:
+    agent: react
+    agent_model: none
+    agent_version: none
+    answer_model: anthropic/claude-opus-5-5
+    model_env: [ANTHROPIC_API_KEY]
     reasoning_effort: medium
     model_args: {}
     compaction: CompactionAuto
@@ -130,7 +142,7 @@ solve_profiles:
     agent_model: none
     agent_version: none
     answer_model: anthropic/claude-haiku-5-5
-    model_env: [ANTHROPIC_AUTH_TOKEN]
+    model_env: [ANTHROPIC_API_KEY]
     reasoning_effort: high
     model_args: {}
     compaction: CompactionAuto
