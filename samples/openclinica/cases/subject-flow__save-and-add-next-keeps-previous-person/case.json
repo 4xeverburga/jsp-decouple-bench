@@ -1,6 +1,11 @@
 {
   "sample": "openclinica",
   "case": "subject-flow__save-and-add-next-keeps-previous-person",
+  "defect": {
+    "kind": "stale-form",
+    "where": "org.akaza.openclinica.control.submit.AddNewSubjectServlet:833",
+    "why": "The existing-subject check (476-521) presets the stored person's ID, gender and year of birth on the request's form; when the year matches there is no warning to confirm, the subject is enrolled at once, and 'Save and Add Next Subject' republishes those same presets (833) on what should be an empty form. A new person sets none, so their next form is empty."
+  },
   "e2e": {
     "routes": [
       "/",
