@@ -40,6 +40,7 @@ def solver_for(
     compaction: str,
     context_window: int,
     compaction_threshold: float | str,
+    command_timeout: int,
 ) -> Agent:
     """Build a ReAct agent with shell and text-file editing tools.
 
@@ -59,6 +60,10 @@ def solver_for(
     once the input passes ``compaction_threshold`` of ``context_window``.
     The threshold is handed over in tokens, so Inspect never looks the
     window up itself. An overflow that is not compacted fails the sample.
+
+    ``command_timeout`` bounds each shell command in seconds: one that
+    hangs is killed and the model is told, instead of the call holding
+    the solve until its budget runs out.
     """
     if compaction not in COMPACTIONS:
         raise ValueError(
@@ -72,7 +77,7 @@ def solver_for(
         )
     return react(
         model=model,
-        tools=[bash(), text_editor()],
+        tools=[bash(timeout=command_timeout), text_editor()],
         compaction=strategy,
         truncation=_refuse_overflow,
     )
@@ -83,6 +88,7 @@ def mock_solver_for(
     compaction: str,
     context_window: int,
     compaction_threshold: float | str,
+    command_timeout: int,
 ) -> Solver:
     """The same agent, capped: the smoke run of the whole pipeline.
 
@@ -92,6 +98,12 @@ def mock_solver_for(
     still captured and scored.
     """
     return as_solver(
-        solver_for(model, compaction, context_window, compaction_threshold),
+        solver_for(
+            model,
+            compaction,
+            context_window,
+            compaction_threshold,
+            command_timeout,
+        ),
         limits=[message_limit(MOCK_MESSAGE_LIMIT)],
     )

@@ -123,7 +123,9 @@ task type.
    solved for — `score` refuses a manifest whose sample or name differ —
    plus `solve_time_limit_minutes`, the budget it had, and `limit`, the
    limit that ended it (`null` when the agent finished on its own); the
-   driver says so on stderr when one did. It then rebuilds the tree from both and
+   driver says so on stderr when one did. `command_timeout_s` is the
+   native agent's limit on one shell command (`SOLVE_COMMAND_TIMEOUT_S`;
+   `null` for a CLI, and absent from solves that ran with none). It then rebuilds the tree from both and
    compares the digest; a run that does not rebuild keeps `tree/` for a
    person to read, raises, and cannot be scored.
 

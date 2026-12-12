@@ -89,6 +89,10 @@ LOCKS = OUT / "locks"
 # starts here. The host checkout lives in a temporary directory outside the
 # repository; this stable in-container path works for every sample.
 SOLVE_ROOT = "/workspace"
+# How long one shell command of the native agent may run before it is
+# killed and the model told so. Without it, a single hung command held a
+# solve for 87 of its 120 minutes. A CLI agent times its own commands.
+SOLVE_COMMAND_TIMEOUT_S = _integer("SOLVE_COMMAND_TIMEOUT_S")
 
 # --- determinism. The goldens were captured with these; not a preference. --
 LOCALE = _text("BENCH_LOCALE")

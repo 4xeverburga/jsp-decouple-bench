@@ -110,6 +110,10 @@ async def capture_solution(state: TaskState) -> None:
                 state.metadata["manifest_id"]
             )["solve_time_limit_minutes"],
             "limit": _limit_hit(),
+            # Solves before this key ran with no limit on a shell command.
+            "command_timeout_s": agents.command_timeout(
+                agent, settings.SOLVE_COMMAND_TIMEOUT_S
+            ),
         },
     )
     await _keep_agent(run, agent)
@@ -244,6 +248,7 @@ def _manifest_task(
                 resolved["compaction"],
                 resolved["context_window"],
                 resolved["compaction_threshold"],
+                settings.SOLVE_COMMAND_TIMEOUT_S,
             ),
             cleanup=capture_solution,
             description=kind["description"],

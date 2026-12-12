@@ -108,6 +108,15 @@ def state(name: str) -> str | None:
     return AGENTS[name].state
 
 
+def command_timeout(name: str, seconds: int) -> int | None:
+    """The shell-command limit the agent named ``name`` runs under.
+
+    ``None`` for a CLI, which times its own commands and is never given
+    ``seconds``.
+    """
+    return seconds if AGENTS[name].param is None else None
+
+
 def aliases(model: Model, wire: str, prefix: str) -> dict[str, Model]:
     """Every spelling of ``wire`` a request for it may carry.
 
@@ -131,6 +140,7 @@ def solver_for(
     compaction: str,
     context_window: int | str,
     compaction_threshold: float | str,
+    command_timeout: int,
 ) -> Any:
     """Build the agent named ``name``.
 
@@ -145,6 +155,9 @@ def solver_for(
     only ``none`` reaches one: anything else is a profile that names a CLI
     it cannot configure, and is refused here rather than silently ignored.
     A native agent needs the window, so ``none`` is refused for it.
+
+    ``command_timeout`` is the native agent's limit on one shell command,
+    in seconds. A CLI times its own commands and is not given it.
     """
     agent = AGENTS[name]
     if agent.param is None:
@@ -158,6 +171,7 @@ def solver_for(
             compaction=compaction,
             context_window=context_window,
             compaction_threshold=compaction_threshold,
+            command_timeout=command_timeout,
         )
     chosen = {
         "compaction": compaction,
