@@ -12,16 +12,21 @@ first and fails the second.
 
 The manifest's verdict is the metric, not this score: `all_must_pass`
 reduces across samples, so a manifest passes only if every case does.
+
+A defect case pins a bug of the pristine app, and is graded by this same
+comparison, outside the gate: equal to its golden, the tree kept the bug;
+different, the tree changed what the bug did. Neither is a pass or a fail
+of the solve, so it reduces by `share`.
 """
 
 from inspect_ai.scorer import CORRECT, INCORRECT, Score, Target, scorer
 from inspect_ai.solver import TaskState
 
 import settings
-from src.core.cases.cases import golden
-from src.core.cases.delta import canonical, summary
+from src.core.cases.cases import golden, rows_differing
+from src.core.cases.delta import summary
 
-from .metrics import all_must_pass
+from .metrics import all_must_pass, share
 from .observation import observation
 
 
@@ -33,15 +38,11 @@ def _db_differences(
     The delta is returned, not just its name: "db:Vote differs" is a label,
     while "Vote inserted 0!=1" is the bug.
     """
-    tables = golden(slug, case)["db"]["tables"]
-    differing: list[str] = []
-    detail: dict[str, dict] = {}
-    for table, spec in tables.items():
-        actual = deltas[table]
-        if canonical(actual) != canonical(spec):
-            differing.append(f"db:{table}")
-            detail[table] = actual
-    return differing, detail
+    tables = rows_differing(slug, case, deltas)
+    return (
+        [f"db:{table}" for table in tables],
+        {table: deltas[table] for table in tables},
+    )
 
 
 def _screenshot(staged: str | None, failed: bool) -> str | None:
@@ -58,8 +59,7 @@ def _screenshot(staged: str | None, failed: bool) -> str | None:
     return None
 
 
-@scorer(metrics=[all_must_pass()])
-def parity(slug: str) -> scorer:
+def _compared(slug: str):
     """Grade the case this sample names, artifacts and rows both."""
 
     async def score(state: TaskState, target_state: Target) -> Score:
@@ -68,10 +68,8 @@ def parity(slug: str) -> scorer:
         trace = seen["trace"]
         failure = seen["failure"]
         rows, detail = _db_differences(slug, case, seen["deltas"])
-        expected = {
-            table: golden(slug, case)["db"]["tables"][table]
-            for table in detail
-        }
+        frozen = golden(slug, case)["db"]["tables"]
+        expected = {table: frozen[table] for table in detail}
         if failure is not None:
             shot = _screenshot(failure["screenshot"], True)
             return Score(
@@ -115,3 +113,15 @@ def parity(slug: str) -> scorer:
         )
 
     return score
+
+
+@scorer(metrics=[all_must_pass()])
+def parity(slug: str) -> scorer:
+    """Grade the case this sample names, artifacts and rows both."""
+    return _compared(slug)
+
+
+@scorer(metrics=[share()])
+def defect_preserved(slug: str) -> scorer:
+    """A defect case: the tree still plays the bug as the pin does."""
+    return _compared(slug)

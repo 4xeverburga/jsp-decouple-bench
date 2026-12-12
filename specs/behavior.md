@@ -34,8 +34,11 @@ sample's `env/.env`, which `score` exports.
 The driver is convenience, not a requirement: both phases are ordinary
 Inspect tasks and `main.py` is the file that defines them. What it carries
 between the two runs is a run id and the diff that id names, so a hand-run
-pair has to pass the same `manifest_id` and `run` — four `-T` values each,
-no defaults — or the log stops describing what happened. `profile` is the
+pair has to pass the same `manifest_id` and `run` — six `-T` values each,
+no defaults — or the log stops describing what happened. `scorers` and
+`cases` are YAML lists of names from the manifest: its `scorers` and
+`scope.cases` for the gates, or `[defect_preserved]` and
+`scope.defects` for the defect cases, never both kinds in one eval. `profile` is the
 profile of the phase that runs: a solve profile in a solve, a score profile
 in a score.
 
@@ -50,7 +53,9 @@ print(solves.rebuild('<run_id>', Path('../mamute').resolve()))")
 set -a; . samples/mamute/env/.env; set +a   # the sample's credentials
 uv run inspect eval main.py@decouple_slice \
   -T manifest_id=3 -T phase=score -T run=<run_id> \
-  -T profile=judge-claude-opus-5.5-high \
+  -T profile=judge-claude-haiku-5.5-high \
+  -T scorers='[functional_parity,trace_similarity]' \
+  -T cases='[vote-flow__upvote-increments-count]' \
   --model mockllm/model --max-samples 4 --metadata attempt=$(uuidgen)
 ```
 
@@ -80,6 +85,7 @@ set -a; . bench.env; set +a                          # the profile's keys
 uv run inspect eval main.py@decouple_slice \
   -T manifest_id=3 -T phase=solve -T run=$RUN \
   -T profile=opencode-v1-deepseek-flash-medium \
+  -T scorers='[functional_parity]' -T cases='[]' \
   --model openai-api/opencode-go/deepseek-v4.1-flash
 ```
 
@@ -146,6 +152,13 @@ played once, so two gates never grade two different runs of the app. A
 missing trace leaves parity's verdict alone and makes `trace_similarity`
 an error.
 
+`score --scorer <name>` (repeatable) and `--case <id>` (repeatable) grade
+part of the manifest: a scorer is named from the manifest's own list, a case
+from its scope. The log's metadata carries `scorers` and `cases`, so a
+partial score says what it graded. `--scorer functional_parity` needs no
+judge: the judge's credentials are read, and its model called, only when
+`trace_similarity` is among those graded.
+
 Samples run side by side (`--max-samples SCORE_MAX_SAMPLES`): every stack is
 its own compose project on a free host port it picks itself, retried when
 another process takes it first, and `STACK_MAX_LIVE` slots (`flock`s under
@@ -153,6 +166,22 @@ another process takes it first, and `STACK_MAX_LIVE` slots (`flock`s under
 case that finds no free slot waits for one, inside the score budget.
 `stack.py` streams `docker compose` output as `[stack]` lines, because a first
 build is minutes long and silent otherwise.
+
+### Defect cases
+
+A manifest's `scope.defects` are cases that pin a bug of the pristine app.
+They are in no gate: `score` grades them after the gate cases, in a second
+eval of the same task whose only scorer is `defect_preserved` — parity's
+comparison against the case's `expect.json`, reduced by `share`. That
+log's `scorers` metadata names only it, so no gate reads it. All defects
+are graded when nothing narrows the score, the named ones when `--case`
+names any, none when only `--scorer` narrows it.
+
+`report` gives each defect case a class: `preserved` (plays as the
+pristine app, bug included) or `changed` (it does not). Whether the
+change is a good fix is not asked. `cases.csv` carries it as a row with
+scorer `defect` and the defect's `kind`; `solves.csv` and `profiles.csv`
+count both. They never enter a gate or a case rate.
 
 ## 3. Scorers
 

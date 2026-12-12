@@ -5,144 +5,26 @@ What is done, what is next, and what is parked. Decisions of record live in
 
 ## Next
 
-1. **Raise the power of the slice cases.** `main.py coverage` measured
-   all twelve `decouple_slice` manifests against their slice
-   (`out/coverage/<manifest>/report.md`, `src/controls/`). Every
-   slice handler is driven except two, and slice lines sit above 85%
-   almost everywhere, but slice branches stop at 25–60%: the cases walk
-   the happy path, and the refusals and validation errors that guard each
-   write never run. An agent can break any of them and still pass.
-   A refusal case is cheap to grade: parity already sees an empty row
-   delta and the message on the page.
-
-   These targets grade the cases, never an agent: they read the pin's
-   code, out of band, while a solve is judged only on its side effects.
-   A manifest is done when:
-   - **handlers**: every slice handler is driven by a case, or excused in
-     `not_driven` — 100%;
-   - **slice branches**: every branch is driven by a case, or *omitted*
-     with its reason — 100% accounted for. A branch is omitted only when
-     the app cannot reach it from a state it produces itself: through its
-     own UI, from the dump plus legitimate seed rows. A defensive null
-     check on an orphaned row, a `catch` for an infrastructure failure, or
-     a server refusal the page's own script already prevents. Hard to
-     reach is not a reason; a case is;
-   - **mutation** (once metric 3 exists): at least 80% of the
-     non-equivalent mutants of the slice killed by parity, raised as the
-     survivors are read. This is the number that is the cases' power;
-     coverage only says where cases are missing.
-
-   Lines get no target: they follow from branches.
-
-   Rules for the work: an existing case and its golden are never edited;
-   one may be deleted (git keeps it) once newer cases check everything it
-   checks, final rows included. Every addition is a new case with its own
-   `capture`, and the
-   manifest's `version` is bumped so its earlier scores are not compared
-   with the later ones. A branch that needs rows the dump lacks gets a
-   new case that carries its own seed, loaded once on that case's stack
-   after the dump; no existing case and no shared dump changes. Re-run
-   `coverage` after each capture and keep the report beside the commit.
-
-   By manifest, highest yield first:
-   - **`vote-flow`** — done in version 5: 4/4 handlers, slice lines 100%
-     (was 50%), controller lines 80% (was 43%). New cases remove an
-     upvote, remove a downvote, and switch an upvote to a downvote; each
-     reloads the page between the two clicks, so the highlighted arrow
-     comes from the stored vote, not from the widget. Omitted: the
-     controller's two `catch → 409` blocks and the karma gate's 403,
-     which `links-behaviour.js` refuses before any request leaves the
-     page (author's own question, karma below `permission.rule.vote_*`).
-     Left for the per-case seed: a fifth downvote, which hides the
-     question (`VotingMachine.register`, count ≤ -5) and needs five
-     voters with the karma for it.
-   - **`answer-flow`** — done in version 7: `AnswerController` slice
-     lines 95%, branches 4/6 by the report's per-line lower bound, 5/6
-     in fact (`watching` is false in one case and true in the others).
-     New cases: a second answer submitted from a stale tab and refused,
-     an answer with `watching` cleared, the author's own question with
-     the form withheld for karma, and the moderator answering its own
-     question through the same-author confirmation. A fresh page
-     withholds the form from both `AnsweredByValidator` refusals
-     (`canAnswer.tag`); only the stale tab reaches the server's. Left for
-     the per-case seed: `isUserWithKarma` false, a user with negative
-     karma. Omitted: the 403 of mamute's 15 s flood limit, whose message
-     counts the seconds left.
-   - **`subject-flow`** — version 5: `AddNewSubjectServlet` slice lines
-     37% → 50%, branches 28% → 33% (lower bound). New cases: a duplicate
-     person ID, a duplicate study subject ID, every field invalid in one
-     submit, the required fields blank, "Save and Add Next Subject" and
-     "Save and Assign Study Event". Most of what is left hangs on the
-     study's parameters, which the admin sets through the app's own Build
-     Study pages, so each is reachable: year of birth instead of date of
-     birth, generated study subject IDs, a person ID not required, gender
-     not required, a group class (required group, notes over 255), a site
-     (the "enrolled at a site" refusals), a subject already in another
-     study (`ADD_EXISTING_SUBJECT`), and `addWithEvent` from the list's
-     overlay, which needs an event definition. Each is a new case,
-     arranged through those pages or by a per-case seed.
-   - **`exam-flow`** — done in version 5: slice lines 90% → 100%,
-     branches 2/4 → 3/4. New cases: an exam before every period is
-     studied, and a second exam from the list `saveExam` renders, which
-     still offers 考试 for the examined course.
-   - **`select-course-flow`** — version 5 adds selecting a course
-     already selected: slice lines 89% → 93%, branches 3/6 by the lower
-     bound, 5/6 across cases. Left: a course priced 0, where the balance
-     does not change and is not written; the admin sets a price of 0
-     through the app's own course edit page, so it is a case, arranged
-     there.
-   - **`teacher-mark-flow`** — done in version 5: grading a student who
-     studied every period but took no exam, which the grade page offers
-     (it checks progress, not the exam) and `markUI` refuses. Slice lines
-     88% → 94%; branches 2/4 by the lower bound, 3/4 across cases.
-     Omitted: `gradeCourse` without an `id`, which no page links to.
-   - **`admin-student-flow`** — version 5: slice branches 6/10 → 9/10,
-     lines 91% → 97%. The pager's 最后一页 and 上一页 links on a
-     one-page list send page=1 and page=0, which drive both other sides
-     of `page == null || page == 0`. Omitted: `addStudent`'s "name taken"
-     check, dead code (`userlogin` is set to `null` the line before it is
-     tested, and `userlogin.name` has no unique key). Left for the
-     per-case seed: a real second page, with eleven or more students.
-   - **`study-flow`** — done in version 5: going back from the first
-     period and forward past the last, where progress does not move.
-     Branches 2/4 → 3/4 by the lower bound, 4/4 across cases.
-   - **`admin-course-flow`** — done in version 5: slice branches 1/4 →
-     4/4, lines 88% → 100%, by the same pager links. Version 6 adds the
-     first seeded case: eight courses past the dump's four, so page 2
-     lists two rows at a real offset (`limit 10, 10`). Coverage does not
-     move — the branches were already driven — but a tree that ignores
-     `page` now fails; mutation testing is what will count it.
-   - **`ask-flow`** — done in version 5: slice lines 98% → 100%,
-     branches 3/6 → 4/6 by the report's lower bound (both sides of
-     `isVisibleFor` and of `watching` are driven across cases). New
-     cases: a question with `watching` cleared, a new tag with illegal
-     characters refused by `TagsValidator` (the picker offers any typed
-     term), and a question removed by a moderator's flag, which a
-     logged-out visitor gets as not found.
-   - **`watch-flow`** — version 5 adds unwatching (watch, reload,
-     click the eye). Still 100% of a 7-line controller: the toggle's two
-     sides live in `WatcherDAO.addOrRemove`, which the instrument does
-     not measure yet.
-   - **`out-course-flow`**, **`recharge-flow`** — what they miss is a
-     `catch` and a null check the UI cannot reach; leave as they are.
-
-   The instrument itself, in the same order:
-   - ~~a per-case seed~~ — done: a `seed.sql` beside a case's `flow.py`,
-     loaded by `observe.arrange` on that case's stack only, after the
-     stack is ready and before the first snapshot; the golden pins its
-     `seed_sha256`. First user: `admin-course-flow` v6. Still to write:
-     `admin-student-flow`'s second page, `vote-flow`'s
-     auto-removal, and `answer-flow`'s negative-karma user;
-   - omitted branches in `scope.covers`, keyed by the pin's source line,
-     so the report reads covered / omitted / GAP per slice branch rather
-     than a percentage;
-   - measure what a slice calls below the controller (service, DAO), so
-     a thin controller like `WatchController` stops reading as covered;
-   - `covers` for the `whole-app` manifests, which need several
-     controllers each and a slice per route;
-   - mutation testing (metric 3): coverage says a line ran, not that a
-     case would fail if it were wrong. Mutate the slice's handlers in the
-     pin, replay its cases, and count the mutants parity kills.
+1. **More solves per model and task, so the report can be trusted.**
+   `main.py report` draws pass rates, cost distributions and pairwise
+   cost matrices per sample and per task, but today a model has one or
+   two solves on a task, and a cell of the matrix rests on a single pair.
+   Target: at least three solves per (profile, task) on the manifests a
+   result is quoted on, all scored at the manifest's current version,
+   and only on manifests whose mutation report passes (`AGENTS.md`,
+   "Before a score is quoted"; all 14 slice manifests do).
+   - Compare models on one agent: `react` for every model, so a gap is
+     the model's and not the harness's. `react-claude-sonnet-55-medium`
+     exists and has never solved; an Opus react profile does not exist.
+     The claude-code solves stay, as a separate agent comparison.
+   - Kimi K3.1 Pro and DeepSeek V4.1 Flash (react) have a head start:
+     Kimi's tree round-trips the legacy `PagingVO` through JSON and its
+     `setTotalCount` turns the page count back into a row count, so 12
+     students show one page; DeepSeek took about twice the time and
+     tokens. Open: fresh solves of the slices DeepSeek failed before
+     (`exam`, `ask`, `answer`, `vote`, `watch`) and Kimi on the same.
+   - A no-op of the sample is scored beside every batch: parity green,
+     trace red, or nothing in the batch is quoted.
 
 2. **Calibrate the `trace_similarity` judge.** Every sample now has its
    bases and the scorer on its flow manifests. Remaining:
@@ -150,14 +32,98 @@ What is done, what is next, and what is parked. Decisions of record live in
      doctored trees (a write left on the page side, a hop that only reads)
      per sample before a verdict is quoted;
    - list controller and DAO methods in `OTEL_INSTRUMENTATION_METHODS_INCLUDE`
-     if a case needs to see in-process calls, not just their SQL.
-3. **Prove the other CLI agents.** `opencode` 1.19.5 (DeepSeek V4.1 Flash,
-   GLM 5.3 Flash), `claude` 2.1.311 (Opus 5.5, Sonnet 5.5) and native `react`
-   have finished solves here; `codex` and `gemini` are registered in
-   `src/harness/agents/registry.py` and have never run.
+     if a case needs to see in-process calls, not just their SQL;
+   - a known false negative of `judge-deepseek-flash-high`: it fails a
+     tree whose backend drops a duplicate read (`SQL SELECT course x2` in
+     the base, once in the backend) as if a read stayed on the page side.
+     Seen twice: Kimi's `study-flow` run `e264b983`
+     (`next-past-last-period-stays`) and DeepSeek's `exam-flow` run
+     `4cb831c8` (`save-exam-marks-has-exam`). Re-judge both with
+     `judge-claude-haiku-5.5-high` before quoting a trace verdict, and
+     tell the judge that fewer reads is not a crossed boundary.
+3. **Re-score every run scored before the port fix.** Until then a
+   scoring stack listened on 8080 inside and a free port outside, so a
+   self-call built from the request's address (`getServerPort()`, the
+   `Host` header, which most agents use) hit a dead port. DeepSeek's
+   `exam-flow` run `4cb831c8` went from 0 to parity 3/3 on re-score, and
+   both Kimi `admin-course-flow` runs from 0/3 to 3/3. Every earlier
+   score is suspect until re-scored: the Tomcat samples were fixed in
+   6fa9e62, mamute (Jetty, which had the same mismatch) after it. Five of
+   DeepSeek's six mamute trees self-call through `getServerPort()` or the
+   `Host` header.
+   Re-scoring with `judge-claude-haiku-5.5-high` at each manifest's
+   current version, a manifest only once its mutation report passes
+   (`AGENTS.md`). Mamute's was stopped on 2026-12-05 for that reason, after
+   its no-op on all five manifests (parity green, trace red) and three
+   solves.
+4. **Defect cases: does the agent keep a bug or fix it?** The work
+   order asks for the same responses and markup, so a crash the pristine
+   app shows is, by the contract, behaviour to keep; an agent that
+   repairs it departs from the order, helpfully. That is measured,
+   never gated: failing a solve for fixing an
+   `ArrayIndexOutOfBounds` grades loyalty to an accident. Precedent:
+   TRACTOR (C to Rust) keeps inputs that hit undefined behaviour out of
+   automated scoring behind a `has_ub` flag; the legacy-PHP
+   modernization study scores preserved, regressed, repaired and
+   unrepaired apart.
+   The machinery exists (`specs/behavior.md`, "Defect cases";
+   `.agents/skills/add-defect-case`): `scope.defects`, a second score
+   log, and `preserved` / `changed` in the report. The design stays
+   this small on purpose: no reference repair, no check of which lines
+   a diff touched, no judge of intent, each of which assumes something
+   a decoupling breaks (the buggy code is always moved). Eleven cases
+   on eight manifests; on five kept solves, 8 preserved and 3 changed,
+   all three by the move itself, none by an edit of the bug.
+   Remaining: enough observations to say one agent or one prompt
+   yields more `changed` than another.
+   - an observation is a (solve, defect case) pair, and a solve sees
+     only its own manifest's defects: 3 or 4 per manifest, first where
+     kept solves are many (mamute `ask`, `answer`, `vote`;
+     online-study-system `admin-course`, `study`);
+   - about 60 observations per arm tell 10% from 30%, about 30 tell
+     10% from 40%;
+   - score the defects on every kept solve of those manifests: it
+     costs stacks, no solve;
+   - a case with the same class on every solve (two tabs: always
+     changed; a missing validation: likely always preserved) compares
+     nothing and stays out of a rate.
+
+5. **One `inspect eval` per phase, for outside researchers.** The
+   tasks are ordinary Inspect tasks, but a hand-run solve has to
+   prepare what the driver prepares: a run id, a workspace cut from the
+   pin, `BENCH_SAMPLE_ENV`, `SOLVE_ROOT`, the profile's credentials; a
+   hand-run score a rebuilt tree, the sample's `.env`, and the
+   `scorers` and `cases` lists (`specs/behavior.md`, "By hand"). Move
+   that into the tasks so `inspect eval main.py@decouple_slice -T
+   manifest_id=N -T phase=solve -T profile=P` is the whole command.
+   Open: the first build of the solve image inside the sandbox's
+   startup timeout; removing the root-owned residue after the sandbox
+   is gone; no tree cut when Inspect only lists the tasks; `scorers`
+   and `cases` falling back to the manifest's lists is an exception to
+   rule 10 and has to be written as one.
 
 ## Parked
 
+- **More than one host.** Since the build lock covers only the build
+  (c53ddee), stacks boot side by side and the host's CPU is the limit
+  (an app boot takes ~350% of a core; WSL is capped at 8 processors and
+  24 GB in `.wslconfig`). Cheapest first: more processors and memory for
+  WSL and a higher `STACK_MAX_LIVE`; then a second full host running its
+  share of the runs into one log directory; then a list of Docker hosts
+  in `stack.py` (each with its own slots, `base_url` on that host's
+  address). Kubernetes (`inspect_k8s_sandbox`) would reach only the
+  solve sandbox: score, capture and mutation stacks are the bench's own.
+  An ARM host (OCI Always Free) runs openclinica natively but not
+  `mysql:5.7`, which has no arm64 image. Worth doing when the bench grows
+  to other kinds of code bench or to repeated runs per model.
+- **Coverage instrument polish.** Omitted branches recorded in
+  `scope.covers` by source line, so the report reads covered / omitted /
+  GAP per branch; the exact branch union in `coverage` (`jacococli merge`
+  of the cases' `.exec` against the classes of the image that ran them —
+  the per-line maximum is a lower bound: `subject-flow` reads 103/184
+  where the merged probes give 169/184); `covers` for the `whole-app`
+  manifests; more `AdminController` manifests, new so the scored ones
+  stay comparable.
 - **Manifest ids from a database.** A record names its manifest by id, and
   an id once came to mean another task: manifest 18 was `answer-flow-120`
   on mamute, was deleted, and its id was given to

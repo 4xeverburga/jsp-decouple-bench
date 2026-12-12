@@ -16,13 +16,14 @@ Artifacts come from a live stack, so they contain values that belong to
   (`width:100%`), depending on whether they ran before the snapshot.
 
 `normalize` reduces all three to a fixed form. Capture and replay both pass
-through it, so a golden and the value it is compared against are reduced in
-exactly the same way.
+through it, and the comparison reduces the golden through `reduce`, so a
+golden frozen before a rule existed is compared on the same terms.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from typing import Any
 
 BASE_URL_TOKEN = "{{base_url}}"
@@ -39,9 +40,12 @@ _TIMESTAMP_RE = re.compile(
 # behaviour. The revision is a commit id OR the property reference the build
 # failed to substitute (`${changeSet}`), which is a stable string but leaves
 # the build time beside it — only the whole stamp, time included, may go.
+# A flow may already have replaced the host's year with `YYYY` before the
+# page reaches here (openclinica's year-of-birth flow does), so the year
+# alternative must accept that too, or the stamp survives the reduction.
 _BUILD_RE = re.compile(
     r"(?:\b[0-9a-f]{7,40}\b|\$\{[^}]+\})"
-    r"\s+\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}"
+    r"\s+(?:\d{4}|YYYY)-\d{2}-\d{2}[ T]\d{2}:\d{2}"
     r"(?::\d{2})?\s*[+-]\d{4}\b"
 )
 # A bare calendar date — `2026-10-30` or the `30-Oct-2026` a legacy form
@@ -66,22 +70,36 @@ def _canonical_style(match: re.Match[str]) -> str:
     return match.group(1) + 'style="' + ";".join(declarations) + '"'
 
 
-def _normalize(value: Any, base_url: str) -> Any:
+def _map_strings(value: Any, rule: Callable[[str], str]) -> Any:
     if isinstance(value, str):
-        text = value.replace(base_url, BASE_URL_TOKEN)
-        text = _BUILD_RE.sub(BUILD_TOKEN, text)
-        text = _TIMESTAMP_RE.sub(TIMESTAMP_TOKEN, text)
-        text = _DATE_RE.sub(DATE_TOKEN, text)
-        return _STYLE_ATTR_RE.sub(_canonical_style, text)
+        return rule(value)
     if isinstance(value, dict):
-        return {key: _normalize(item, base_url) for key, item in value.items()}
+        return {key: _map_strings(item, rule) for key, item in value.items()}
     if isinstance(value, list):
-        return [_normalize(item, base_url) for item in value]
+        return [_map_strings(item, rule) for item in value]
     return value
+
+
+def _reduce_text(text: str) -> str:
+    text = _BUILD_RE.sub(BUILD_TOKEN, text)
+    text = _TIMESTAMP_RE.sub(TIMESTAMP_TOKEN, text)
+    text = _DATE_RE.sub(DATE_TOKEN, text)
+    return _STYLE_ATTR_RE.sub(_canonical_style, text)
+
+
+def reduce(artifacts: dict[str, Any]) -> dict[str, Any]:
+    """`normalize` without the base URL: what a golden is compared through.
+
+    A golden already carries `{{base_url}}` as a token, so only the other
+    reductions apply to it. Applying this to a value already reduced changes
+    nothing, so the comparison can reduce both sides the same way.
+    """
+    return _map_strings(artifacts, _reduce_text)
 
 
 def normalize(artifacts: dict[str, Any], base_url: str) -> dict[str, Any]:
     """Return `artifacts` with every run-specific value replaced."""
-    return {
-        key: _normalize(value, base_url) for key, value in artifacts.items()
-    }
+    return _map_strings(
+        artifacts,
+        lambda text: _reduce_text(text.replace(base_url, BASE_URL_TOKEN)),
+    )

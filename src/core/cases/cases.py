@@ -14,7 +14,8 @@ from uuid import uuid4
 
 import settings
 
-from .artifacts import normalize
+from .artifacts import normalize, reduce
+from .delta import canonical
 
 
 def load(path: Path, name: str):
@@ -142,6 +143,16 @@ def compare(slug: str, case: str, actual: dict, shot: str | None) -> dict:
     stays staged under out/evidence, because "the count differs" is not
     evidence.
     """
-    expect = golden(slug, case)["artifacts"]
+    expect = reduce(golden(slug, case)["artifacts"])
     differing = [key for key in expect if actual.get(key) != expect[key]]
     return {"differing": differing, "screenshot": shot}
+
+
+def rows_differing(slug: str, case: str, deltas: dict) -> list[str]:
+    """The tables whose delta is not the one the golden froze."""
+    tables = golden(slug, case)["db"]["tables"]
+    return [
+        table
+        for table, spec in tables.items()
+        if canonical(deltas[table]) != canonical(spec)
+    ]

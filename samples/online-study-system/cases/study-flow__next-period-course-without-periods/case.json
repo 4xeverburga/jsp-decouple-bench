@@ -1,0 +1,83 @@
+{
+  "sample": "online-study-system",
+  "case": "study-flow__next-period-course-without-periods",
+  "e2e": {
+    "routes": [
+      "/login",
+      "/student/selectedCourse",
+      "/student/startStudy",
+      "/student/backPeriod"
+    ],
+    "locale": "en-US",
+    "timezone_id": "UTC",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "auth": "seeded",
+    "auth_notes": "The actor is the seeded student 小明, whose credentials come from the sample .env only. seed.sql enrolls him in a course stored without periods.",
+    "credentials": "env:OSS_STUDENT_USER,OSS_STUDENT_PASSWORD",
+    "requires_db_reset": true,
+    "artifacts": [
+      "dom_before",
+      "dom_result",
+      "text_result",
+      "dom_list"
+    ]
+  },
+  "defect": {
+    "kind": "crash",
+    "where": "com.wxs.controller.StudentController:299",
+    "why": "Unboxes the course's period into an int, but the add-course form stores a course whose period was left blank as NULL: NullPointerException, and the student who presses next period on such a course gets the error page saying 未知错误."
+  },
+  "db": {
+    "tables": [
+      {
+        "name": "userlogin",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "password"
+        ]
+      },
+      {
+        "name": "student",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "teacher",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "course",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "student_course",
+        "key_columns": [
+          "course_id",
+          "student_id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "role",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": []
+      }
+    ],
+    "notes": "Next period on a course stored without periods: whatever the tree does shows in student_course (9,24) progress, moved or not, and in the page it answers with. seed.sql is part of the baseline, not of the delta. All six tables are listed so any write outside the expected one shows. The password is a salted hash, so it is ignored. Shiro sessions live in memory, not in the DB."
+  }
+}

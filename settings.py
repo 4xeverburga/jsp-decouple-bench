@@ -74,6 +74,7 @@ EVIDENCE = OUT / "evidence"
 TRACES = OUT / "traces"
 SOLVES = OUT / "solves"
 LOGS = OUT / "evals"
+REPORTS = OUT / "reports"
 # The trees a score builds from, rebuilt per run and removed after it. Not
 # the system's temporary directory: a hardened host may mount it noexec or
 # small, and a build context there is the whole tree.
@@ -134,6 +135,19 @@ TRACE_FLUSH_WAIT_S = 8
 # carry it. It listens on loopback inside the app's container and is
 # dumped from there, so nothing is published.
 COVERAGE = OUT / "coverage"
+# --- mutation testing of the cases, out of band (`mutation.py`). ---
+# PIT generates the mutants; the bench grades them on the sample's own
+# stack. PIT only reads the samples' bytecode, so the JVM it runs on may
+# be newer than any sample's: 1.30.2 on 21 read Java 5 and 7 classes,
+# and every mutant it exported loaded on the samples' JDK 8, verifier on.
+MUTATION = OUT / "mutation"
+PITEST_VERSION = _text("PITEST_VERSION")
+PIT_IMAGE = "maven:3.9.9-eclipse-temurin-21"
+PIT_MUTATORS = "STRONGER,NON_VOID_METHOD_CALLS,INLINE_CONSTS"
+PIT_JUNIT_VERSION = "4.13.2"
+# A manifest with more mutants than this grades a uniform sample of them,
+# chosen by the mutants' digests so every run picks the same ones.
+MUTATION_SAMPLE = _integer("MUTATION_SAMPLE")
 TOOLS = OUT / "tools"
 JACOCO_VERSION = _text("JACOCO_VERSION")
 JACOCO_AGENT_SHA256 = _text("JACOCO_AGENT_SHA256")

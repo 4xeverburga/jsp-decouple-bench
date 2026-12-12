@@ -47,14 +47,17 @@ asks an agent to decouple. "Completely" means:
   on one's own question before any request leaves). "Hard to drive" is
   not a reason — add the case, seeded if it needs rows the dump lacks.
   "The golden would be a crash on impossible data" is a reason: a case
-  that records a 500 grades bug-for-bug fidelity, not behaviour.
+  that records a 500 grades bug-for-bug fidelity, not behaviour. A bug
+  the app's own state does reach is not omitted silently either: it
+  becomes a defect case, outside the gate (`add-defect-case`).
 
 These targets grade the cases, never an agent: they read the pin's code,
 out of band, while a solve is judged only on side effects. Handlers 100%,
 slice branches 100% covered or omitted, lines no target of their own.
-Mutation testing, once it exists, is the cases' actual power (≥ 80% of
-non-equivalent mutants killed); coverage only says where cases are
-missing.
+Mutation is the cases' actual power: at least 80% of the slice's
+non-equivalent mutants killed by parity (§7). Coverage only says where
+cases are missing; a fully covered slice can still let most mutants
+through.
 
 One behaviour case on a controller with five handlers does not make a
 slice. If the controller cannot be driven to this level through the UI,
@@ -255,6 +258,22 @@ the numbers it moved. Read the slice branches against §"Acceptance rule":
 each one missing is a case to write or a branch to omit, with its reason
 in the manifest's ROADMAP entry until `scope.covers` can hold it.
 
+Then measure the cases' power, which is what this step is for:
+
+```bash
+BENCH_CHECKOUT=$PWD/../mamute uv run python main.py mutation --manifest 3
+```
+
+PIT makes the slice's mutants and the bench grades each as parity grades
+a tree (`src/controls/README.md`, "3. Mutation"). It reads the coverage
+XML to know which cases reach a mutant's line, so run `coverage` first.
+Copy `out/mutation/<manifest>/report.md` to
+`samples/<sample>/mutation/<manifest>.md` and commit it with the cases.
+Read every survivor in the source and write down which it is: a case to
+add (add it, capture, re-run coverage and mutation), a refusal the page
+already prevents, or an equivalent mutant no behaviour can tell apart.
+The manifest is not done, and is not solved or scored, below 80%.
+
 ### 8. Wire it into a manifest
 
 Edit `seeds/manifests.json` directly — seeds are the source of truth
@@ -299,9 +318,18 @@ to drive it:
       "handlers": {"voteUp": "vote-flow__upvote-increments-count"},
       "not_driven": {"<handler>": "<why it cannot be reached here>"}
     }
+  },
+  "reaches": {
+    "org.mamute.controllers.VoteController": ["tryToVoteVotable"],
+    "org.mamute.model.vote.VotingMachine": ["register", "unRegister"]
   }
 }
 ```
+
+`reaches` is what mutation mutates beyond the handlers: the
+controller's helpers the slice's handlers call, followed transitively,
+and the service or DAO methods holding the slice's rule that no other
+route uses. `{}` when there is none; see `src/controls/README.md`.
 
 Every case also needs its `scope.trace` entry — the requests whose work
 must move, as `trace_similarity` sees them. Copy the labels from the

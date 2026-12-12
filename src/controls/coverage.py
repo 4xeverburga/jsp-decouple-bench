@@ -238,13 +238,20 @@ HANDLER = re.compile(
 ACCESSOR = re.compile(r"^(get|set|is)[A-Z]")
 
 
-def handlers(tree: Path, controller: str) -> list[str]:
-    """The controller's public and protected instance methods, in order."""
+def source(tree: Path, controller: str) -> Path:
+    """The controller's one source file in the tree."""
     relative = Path(*controller.split(".")).with_suffix(".java")
     found = [p for p in tree.rglob(relative.name) if p.match(str(relative))]
     if len(found) != 1:
         raise RuntimeError(f"{controller}: {len(found)} sources in the pin")
-    text = found[0].read_text(encoding="utf-8", errors="replace")
+    return found[0]
+
+
+def handlers(tree: Path, controller: str) -> list[str]:
+    """The controller's public and protected instance methods, in order."""
+    text = source(tree, controller).read_text(
+        encoding="utf-8", errors="replace"
+    )
     simple = controller.rpartition(".")[2]
     names: list[str] = []
     for match in HANDLER.finditer(text):

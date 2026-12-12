@@ -9,13 +9,13 @@ this file is not for you.
 | thing | where |
 |---|---|
 | the code under test, its pin and stack entrypoint | `seeds/samples.json` |
-| the graded cases and the run's budget | `seeds/manifests.json` |
+| the graded cases, the defect cases beside them, and the run's budget | `seeds/manifests.json` |
 | the work order: task-type contracts and each manifest's ask | `seeds/prompts/{task_types,manifests}/<name>.md` |
 | every parameter: timeouts, viewport, locale, models, paths | `settings.py` |
 | the values of those parameters | `bench.env` (untracked, from `bench.env.example`) |
 | the bench's own logic: stacks, plays, goldens, deltas, spans | `src/core/` |
 | its Inspect adapter: CLI, replay solver, scorers | `src/harness/` |
-| how strong the cases are, measured out of band | `src/controls/` |
+| how strong the cases are, measured out of band | `src/controls/` (method), `samples/<sample>/{coverage,mutation}/` (reports) |
 | agents the solve can run | `src/harness/agents/` |
 | who solves a run: agent, its pin, the model that answers, its effort | a `solve_profiles` entry in `tasks-config.yaml` |
 | who judges the spans: the model `trace_similarity` asks, its effort | a `score_profiles` entry in `tasks-config.yaml` |
@@ -99,7 +99,7 @@ export BENCH_CHECKOUT=/abs/checkout
 uv run python main.py task --manifest 3 \
     --profile opencode-v1-deepseek-flash-medium      # prints run: <id>
 uv run python main.py score --manifest 3 --run <id> \
-    --score-profile judge-claude-opus-5.5-high
+    --score-profile judge-claude-haiku-5.5-high
 ```
 
 `--profile` is required and names a `solve_profiles` entry of
@@ -158,9 +158,19 @@ snapshotted before and after, written to `expect.json` beside the
 repository, as `task` does) and, like scoring, gives each case's stack a
 free port of its own.
 
+A manifest's `scope.defects` are cases that pin a bug of the pristine
+app. They are never gated and never in `scope.cases`: `score` grades
+them in a second log, against their own `expect.json`, and `report`
+classes each as `preserved` (the tree kept the bug) or `changed` (it
+did not; how well it was fixed is not asked). `capture --case ID`
+freezes a defect case's golden when
+it is named. Coverage and mutation read `scope.cases` only. A share of
+defects is quoted only with several per sample, of different kinds.
+
 There is no Makefile and nothing is built: `main.py` is the whole command
-line (`task`, `score`, `capture`, `manifests`) and also the file Inspect
-loads (`inspect eval main.py@<task type>`). Scoring prints its progress as
+line (`task`, `score`, `capture`, `coverage`, `mutation`, `report`,
+`manifests`) and also the
+file Inspect loads (`inspect eval main.py@<task type>`). Scoring prints its progress as
 `[stack]` lines; a first build of a sample is minutes long.
 
 ## Reading a run
@@ -181,6 +191,26 @@ eval metadata carries the manifest's `name`, `sample` and `version`, plus
 two scores of one run apart. The viewer is read-only over the log: the
 score it shows is the one written last, so re-run `score` rather than
 expect the number to refresh.
+
+To compare solvers, `python main.py report --sample SLUG` writes
+`out/reports/<SLUG>/` (`settings.REPORTS`): `solves.csv` (one row per
+solve and manifest: gates, cases passed, solve time, turns, tokens, diff
+size), `cases.csv` (every case's verdict), `profiles.csv` (per manifest
+and profile), `gate.png`, and each cost as a violin and as a box,
+`<cost>-violin.png` and `<cost>-box.png`; a figure draws only solves
+that passed or failed. `matrix-solve-time.png` and
+`matrix-output-tokens.png` (with `matrix.csv`) set each profile against
+each other: row over column, the ratio of their median costs over passed
+solves, a geometric mean across the tasks both passed.
+`tasks/<manifest>/` holds the same CSVs and figures for each task. The
+sample level draws `solve-time` and `output-tokens`; `diff-lines` is
+drawn per task only, because a diff's size is set by what the task asks.
+Each case's verdict is its latest, scorer by scorer, at the highest
+manifest version it was scored on, whichever judge gave it: a score of
+one scorer or a few cases refines the full one instead of hiding it. The
+judge and the version are columns, not filters; which runs are
+comparable is the reader's call. A case never graded is `missing` and
+one in error is `error`; neither counts as a pass or a fail.
 
 ## Running side by side
 
@@ -203,17 +233,21 @@ a capture can share a host:
   nothing listened on, and failed only when graded. It cannot be caught in
   the solve sandbox instead (a `proxyPort` there was tried and dropped):
   the agent tests from inside the container, where every address it uses
-  is one the app can reach. mamute (Jetty) still listens on 8080;
+  is one the app can reach. Nor by a no-op score: a pristine tree never
+  calls itself. `Stack.up` refuses a stack whose resolved compose maps the
+  published port anywhere else, or whose healthcheck does not probe it —
+  the healthcheck, run inside, is what proves the app listens there;
 - `STACK_MAX_LIVE` caps the stacks up on the host, every process
   together, with one `flock` slot each under `out/locks/`; a case that
   finds them all taken waits, inside its manifest's score budget;
 - the build is serialized host-wide by one more `flock`,
   `out/locks/build.lock`: two stacks of one sample build the SAME image
   tag, and concurrent builds of one tag race — one `compose up --build`
-  fails while the other holds the build. The lock is held for the whole
-  `up --build`, so a start never interleaves with another stack's build
-  either; builds of different samples queue behind it too, which costs
-  minutes only on a cold cache;
+  fails while the other holds the build. The lock covers the build and
+  the creation of the containers (`up --no-start --build`), not the
+  start: waiting for the database to turn healthy happens outside it, so
+  stacks boot side by side. Builds of different samples queue behind it
+  too, which costs minutes only on a cold cache;
 - one score replays `SCORE_MAX_SAMPLES` cases at once;
 - the driver finds each `inspect eval`'s log by an `attempt` id it writes
   to the log's eval metadata, never by run and phase, which every score of
@@ -255,6 +289,10 @@ places together.
 
 ## Before a score is quoted
 
+- The manifest has a mutation report in `samples/<sample>/mutation/` with
+  at least 80% of its non-equivalent slice mutants killed. A pass on
+  cases of unmeasured power says nothing; measure the cases before
+  spending a solve or a score on them.
 - On a no-op run parity must be green. If it is red, the source or the
    environment is wrong and no score on it means anything.
 - read the trace: what the agent actually read, and whether any path left its

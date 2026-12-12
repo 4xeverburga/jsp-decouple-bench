@@ -45,6 +45,10 @@ def _say(line: str) -> None:
     print(f"[stack] {line.rstrip()}", file=sys.stderr, flush=True)
 
 
+class BuildError(RuntimeError):
+    pass
+
+
 class PortTakenError(RuntimeError):
     """`up` lost the port it picked: pick another, it is not a broken app."""
 
@@ -92,6 +96,45 @@ class Stack:
         self._env["APP_HTTP_PORT"] = str(port)
         self.base_url = _at_port(self._target, port)
 
+    def _check_ports(self, port: int) -> None:
+        """Refuse a stack whose app would not answer its own address.
+
+        With a free port outside and another inside, a self-call built
+        from the Host header or getServerPort() lands on a dead port, and
+        only an agent's tree notices: a pristine one never calls itself,
+        so a no-op score is green either way. The healthcheck probing the
+        published port is what proves the app really listens there.
+        """
+        out = subprocess.run(
+            self._argv("config", "--format", "json"),
+            env=self._env,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        services = json.loads(out.stdout)["services"]
+        for name, service in services.items():
+            published = [
+                (int(p["published"]), int(p["target"]))
+                for p in service.get("ports", [])
+            ]
+            if not any(outside == port for outside, _ in published):
+                continue
+            for outside, inside in published:
+                if outside != inside:
+                    raise RuntimeError(
+                        f"{self.project}: {name} publishes {outside} on "
+                        f"{inside}; map APP_HTTP_PORT one to one"
+                    )
+            probe = " ".join(service.get("healthcheck", {}).get("test", []))
+            if f":{port}/" not in probe:
+                raise RuntimeError(
+                    f"{self.project}: {name}'s healthcheck does not probe "
+                    f"port {port}: {probe!r}"
+                )
+            return
+        raise RuntimeError(f"{self.project}: no service publishes {port}")
+
     def _argv(self, *args: str) -> list[str]:
         return [
             "docker",
@@ -138,25 +181,37 @@ class Stack:
         the stack that finally answers still has a pristine database. The
         built image is kept: only the first attempt pays for the build.
 
-        The build itself is serialized host-wide by the build lock: two
-        stacks of one sample build the SAME image tag, and concurrent
-        builds of one tag race — one `up --build` fails while the other
-        holds the build. The lock is held for the whole `up --build`, so
-        a start also never interleaves with another stack's build.
+        Only building and creating the containers holds the host's build
+        lock: two stacks of one sample build from one context and cache,
+        and concurrent builds race, one failing while the other holds
+        the build. Starting waits for the database to be healthy before
+        the app is created; under the lock, that wait serialized every
+        stack on the host (the lock was held 93% of a measured minute of
+        mutation grading). A created container is
+        bound to its image's id, and `--no-recreate` keeps the start
+        from swapping it for a later build.
         """
         for _ in range(settings.STACK_PORT_ATTEMPTS):
-            self._publish(_free_port())
+            port = _free_port()
+            self._publish(port)
+            self._check_ports(port)
             build = _await_build()
             try:
                 self._stream(
-                    ("up", "-d", "--build"), settings.STACK_BUILD_TIMEOUT_S
+                    ("up", "--no-start", "--build"),
+                    settings.STACK_BUILD_TIMEOUT_S,
+                )
+            finally:
+                build.close()
+            try:
+                self._stream(
+                    ("up", "-d", "--no-build", "--no-recreate"),
+                    settings.STACK_BUILD_TIMEOUT_S,
                 )
             except PortTakenError:
                 _say(f"port of {self.base_url} was taken; picking another")
                 self._remove(("down", "-v", "--remove-orphans"))
                 continue
-            finally:
-                build.close()
             _say(f"{self.project} publishes {self.base_url}")
             self._await_ready()
             return
@@ -164,6 +219,19 @@ class Stack:
             f"{self.project}: no free port after "
             f"{settings.STACK_PORT_ATTEMPTS} attempts"
         )
+
+    def build(self) -> None:
+        """Build the stack's images only, under the build lock."""
+        self._publish(_free_port())
+        lock = _await_build()
+        try:
+            self._stream(("build",), settings.STACK_BUILD_TIMEOUT_S)
+        except RuntimeError as error:
+            raise BuildError(f"{self.project}: the tree does not build") from (
+                error
+            )
+        finally:
+            lock.close()
 
     def _states(self) -> list[dict]:
         out = subprocess.run(
@@ -216,6 +284,15 @@ class Stack:
 
     def down(self) -> None:
         self._remove(("down", "-v", "--remove-orphans", "--rmi", "local"))
+
+    def logs(self, service: str) -> str:
+        """What a service printed so far, stdout and stderr together."""
+        return subprocess.run(
+            self._argv("logs", "--no-color", service),
+            env=self._env,
+            capture_output=True,
+            text=True,
+        ).stdout
 
     def copy_out(self, service: str, source: str, target: Path) -> bool:
         """Take a file out of a running service; False if it is not there.

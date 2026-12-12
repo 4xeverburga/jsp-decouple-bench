@@ -42,8 +42,8 @@ def _metadata(chosen: dict, commit: str) -> dict:
     }
 
 
-def for_scoring(manifest_id: int) -> list[Sample]:
-    """One sample per case, each against the pinned commit."""
+def for_scoring(manifest_id: int, cases: list[str]) -> list[Sample]:
+    """One sample per named case, each against the pinned commit."""
     chosen = load_manifest(manifest_id)
     commit = pin(chosen["sample"])
     code = code_id(chosen["sample"], commit)
@@ -55,7 +55,7 @@ def for_scoring(manifest_id: int) -> list[Sample]:
             target="decoupled",
             metadata=dict(base, manifest_id=manifest_id, case=case),
         )
-        for case in chosen["scope"]["cases"]
+        for case in cases
     ]
 
 

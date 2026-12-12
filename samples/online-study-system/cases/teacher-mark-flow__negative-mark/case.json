@@ -1,0 +1,85 @@
+{
+  "sample": "online-study-system",
+  "case": "teacher-mark-flow__negative-mark",
+  "e2e": {
+    "routes": [
+      "/login",
+      "/teacher/showCourse",
+      "/teacher/gradeCourse",
+      "/teacher/mark",
+      "/teacher/saveMark"
+    ],
+    "locale": "en-US",
+    "timezone_id": "UTC",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "auth": "seeded",
+    "auth_notes": "The actor is the seeded teacher 李老师, whose credentials come from the sample .env only. seed.sql leaves 小明 with course 1 studied and its exam taken.",
+    "credentials": "env:OSS_TEACHER_USER,OSS_TEACHER_PASSWORD",
+    "requires_db_reset": true,
+    "artifacts": [
+      "dom_before",
+      "dom_form",
+      "dom_result",
+      "text_result",
+      "dom_list"
+    ]
+  },
+  "defect": {
+    "kind": "lax-validation",
+    "where": "com.wxs.controller.TeacherController:224",
+    "why": "Stores the posted mark as it comes, with no check on its range: a mark of -5 is saved and shown on the grade page as the student's score."
+  },
+  "db": {
+    "tables": [
+      {
+        "name": "userlogin",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "password"
+        ]
+      },
+      {
+        "name": "student",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "teacher",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "course",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "student_course",
+        "key_columns": [
+          "course_id",
+          "student_id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "role",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": []
+      }
+    ],
+    "notes": "Saving a mark of -5: whatever the tree does shows in student_course (1,24) mark, set or left NULL, and in the page it answers with. seed.sql is part of the baseline, not of the delta. All six tables are listed so any write outside the expected one shows. The password is a salted hash, so it is ignored. Shiro sessions live in memory, not in the DB."
+  }
+}

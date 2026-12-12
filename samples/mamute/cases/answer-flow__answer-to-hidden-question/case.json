@@ -1,0 +1,170 @@
+{
+  "sample": "mamute",
+  "case": "answer-flow__answer-to-hidden-question",
+  "e2e": {
+    "routes": [
+      "/sign-up",
+      "/logout",
+      "/login",
+      "/{question.id}-{sluggedTitle}",
+      "/question/{question.id}/voto/negativo",
+      "/answer/{question.id}",
+      "/"
+    ],
+    "locale": "en-US",
+    "timezone_id": "UTC",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "auth": "mixed",
+    "auth_notes": "The seed supplies the question's author and its four downvoters; none of them logs in. The answering actor signs up in-flow with fixed credentials. The fifth downvote is the seeded moderator's, whose credentials come from the sample .env only.",
+    "credentials": "env:MAMUTE_ADMIN_USER,MAMUTE_ADMIN_PASSWORD",
+    "requires_db_reset": true,
+    "artifacts": [
+      "question_url",
+      "dom_before",
+      "status_result",
+      "alerts_result",
+      "dom_result",
+      "dom_list"
+    ]
+  },
+  "defect": {
+    "kind": "inconsistent-write",
+    "where": "org.mamute.controllers.AnswerController:87",
+    "why": "newAnswer decides whether the user may answer without asking whether the question is still visible to them. An answer sent from a page opened before the question's fifth downvote hid it is saved, counted on the question and rewarded with karma, and the user is then redirected to the question and shown a 404."
+  },
+  "db": {
+    "tables": [
+      {
+        "name": "Users",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt",
+          "lastUpvote",
+          "nameLastTouchedAt"
+        ]
+      },
+      {
+        "name": "LoginMethod",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "Question",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt",
+          "lastUpdatedAt"
+        ]
+      },
+      {
+        "name": "QuestionInformation",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt",
+          "ip"
+        ]
+      },
+      {
+        "name": "Tag",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt"
+        ]
+      },
+      {
+        "name": "QuestionInformation_Tag",
+        "key_columns": [
+          "QuestionInformation_id",
+          "tags_id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "Watcher",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt"
+        ]
+      },
+      {
+        "name": "Question_Watchers",
+        "key_columns": [
+          "Question_id",
+          "watchers_id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "Answer",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt",
+          "lastUpdatedAt"
+        ]
+      },
+      {
+        "name": "AnswerInformation",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt",
+          "ip"
+        ]
+      },
+      {
+        "name": "Question_Interactions",
+        "key_columns": [
+          "Question_id",
+          "userInteractions_id"
+        ],
+        "ignore_columns": []
+      },
+      {
+        "name": "ReputationEvent",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "date"
+        ]
+      },
+      {
+        "name": "Vote",
+        "key_columns": [
+          "id"
+        ],
+        "ignore_columns": [
+          "createdAt",
+          "lastUpdatedAt"
+        ]
+      },
+      {
+        "name": "Question_Votes",
+        "key_columns": [
+          "Question_id",
+          "votes_id"
+        ],
+        "ignore_columns": []
+      }
+    ],
+    "notes": "expect.json is captured from the pristine app (never hand-written). seed.sql gives a question with four downvotes (voteCount -4; Users 1002-1006, the author and the voters, ids after the moderator's 1001). Vote, Question_Votes and the karma refunds in Users and ReputationEvent are the arrange: the moderator's fifth downvote hides the question. Answer, AnswerInformation, Question.answerCount and the answerer's ReputationEvent are where an answer saved on the hidden question shows. Users and LoginMethod also carry the answerer's sign-up. UserSession is excluded as auth plumbing."
+  }
+}

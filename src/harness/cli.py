@@ -19,6 +19,7 @@ ruff, and `specs/behavior.md` shows the two commands by hand.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -33,20 +34,34 @@ from inspect_ai.log import list_eval_logs, read_eval_log
 
 import settings
 from src.controls import coverage as measuring
+from src.controls import mutation as mutating
 from src.core import capture as freezing
 from src.core import solves
 from src.core.compose import sample_env, solve_compose
 from src.core.seeds import manifest as load_manifest
 from src.core.seeds import manifests as all_manifests
 from src.core.seeds import pin
+from src.harness import reporting
 
 TASKS = settings.ROOT / "main.py"
+# What grades a manifest's defect cases, in place of its own scorers.
+DEFECT_SCORERS = ["defect_preserved"]
 
 
 def _tool(name: str) -> list[str]:
     """A console script this venv provides, or uv as the fallback."""
     found = shutil.which(name)
     return [found] if found else ["uv", "run", name]
+
+
+def _selection_args(scorers: list[str], cases: list[str]) -> list[str]:
+    """What a score grades, as task arguments: YAML, so a JSON list."""
+    return [
+        "-T",
+        f"scorers={json.dumps(scorers)}",
+        "-T",
+        f"cases={json.dumps(cases)}",
+    ]
 
 
 def _eval(
@@ -175,6 +190,7 @@ def solve(manifest_id: int, profile: str, run: str, logs: str) -> None:
                 f"run={run}",
                 "-T",
                 f"profile={profile}",
+                *_selection_args(chosen["scorers"], chosen["scope"]["cases"]),
             ],
             logs,
             {
@@ -237,12 +253,26 @@ def _discard(path: Path) -> None:
         print(f"warning: {path} not fully removed: {error}", file=sys.stderr)
 
 
-def score(manifest_id: int, run: str, score_profile: str, logs: str) -> None:
+def score(
+    manifest_id: int,
+    run: str,
+    score_profile: str,
+    logs: str,
+    scorers: list[str],
+    cases: list[str],
+) -> None:
     """Grade a run on its tree, cut again from the sample repo.
 
     The score profile names the judge `trace_similarity` asks; its
-    credentials come from `bench.env`, like a solve profile's. The task labels
-    the log with the solve profile from the run's record.
+    credentials come from `bench.env`, like a solve profile's, and are read
+    only when that scorer is among those graded. `scorers` and `cases` take
+    names from the manifest's own lists; none given means all of them. The
+    task labels the log with the solve profile from the run's record.
+
+    The manifest's defect cases are graded after its gate cases, in a log
+    of their own that no gate reads: all of them when nothing narrows the
+    score, the ones named when `cases` names any, none when only `scorers`
+    narrows it — they have no scorer of the manifest's to be chosen by.
     """
     judge = settings.score_profile(score_profile)
     if not solves.location(run).is_dir():
@@ -255,17 +285,48 @@ def score(manifest_id: int, run: str, score_profile: str, logs: str) -> None:
             f"run {run} predates run profiles: its record names no profile, "
             f"so its score cannot be labelled with one; solve it again"
         )
-    chosen = load_manifest(manifest_id)
+    chosen, wanted_cases, wanted_defects = _graded_cases(
+        manifest_id, cases, scorers
+    )
     _match(run, record, manifest_id, chosen)
+    wanted_scorers = _chosen_scorers(chosen, scorers)
     slug = chosen["sample"]
     env_dir = sample_env(slug)
     credentials = dotenv_values(env_dir / ".env")
+    judge_env = (
+        settings.credentials(judge)
+        if "trace_similarity" in wanted_scorers
+        else {}
+    )
     try:
         tree = solves.rebuild(run, Path(settings.checkout()))
     except RuntimeError as error:
         raise SystemExit(str(error)) from error
     try:
-        _grade(manifest_id, run, score_profile, logs, judge, credentials, tree)
+        if wanted_cases:
+            _grade(
+                manifest_id,
+                run,
+                score_profile,
+                logs,
+                wanted_scorers,
+                wanted_cases,
+                judge_env,
+                credentials,
+                tree,
+            )
+        if wanted_defects:
+            _grade(
+                manifest_id,
+                run,
+                score_profile,
+                logs,
+                DEFECT_SCORERS,
+                wanted_defects,
+                {},
+                credentials,
+                tree,
+            )
     finally:
         _discard(tree.parent)
 
@@ -295,7 +356,9 @@ def _grade(
     run: str,
     score_profile: str,
     logs: str,
-    judge: dict,
+    scorers: list[str],
+    cases: list[str],
+    judge_env: dict,
     credentials: dict,
     tree: Path,
 ) -> None:
@@ -310,6 +373,7 @@ def _grade(
             f"run={run}",
             "-T",
             f"profile={score_profile}",
+            *_selection_args(scorers, cases),
             # Cases replay side by side: each stack picks its own port,
             # and `stack.running` bounds how many are up on the host.
             "--max-samples",
@@ -318,7 +382,7 @@ def _grade(
         logs,
         {
             **{k: v for k, v in credentials.items() if v is not None},
-            **settings.credentials(judge),
+            **judge_env,
             "BENCH_CHECKOUT": str(tree),
         },
         settings.SCORE_MODEL,
@@ -361,18 +425,58 @@ def _chosen_cases(manifest_id: int, cases: list[str]) -> tuple[dict, list]:
     return chosen, wanted
 
 
+def _graded_cases(
+    manifest_id: int, cases: list[str], scorers: list[str]
+) -> tuple[dict, list, list]:
+    """The manifest, the gate cases a score grades, and the defect cases."""
+    chosen = load_manifest(manifest_id)
+    gate = list(chosen["scope"]["cases"])
+    defects = list(chosen["scope"]["defects"])
+    unknown = sorted(set(cases) - set(gate) - set(defects))
+    if unknown:
+        raise SystemExit(f"manifest {manifest_id} has no case(s): {unknown}")
+    if cases:
+        gate = [case for case in gate if case in cases]
+        defects = [case for case in defects if case in cases]
+    elif scorers:
+        defects = []
+    return chosen, gate, defects
+
+
+def _chosen_scorers(chosen: dict, scorers: list[str]) -> list[str]:
+    """The manifest's scorers named here, in the manifest's own order."""
+    wanted = scorers or list(chosen["scorers"])
+    unknown = sorted(set(wanted) - set(chosen["scorers"]))
+    if unknown:
+        raise SystemExit(
+            f"manifest {chosen['name']} has no scorer(s): {unknown}; "
+            f"it grades {chosen['scorers']}"
+        )
+    return [name for name in chosen["scorers"] if name in wanted]
+
+
 def capture(manifest_id: int, cases: list[str]) -> None:
     """Freeze a manifest's goldens from its pinned tree.
 
     Each case's stack picks its own port, as in scoring; the golden does
     not record it, because parity normalizes the base URL out and the span
     condenser erases hosts.
+
+    With none named, the gate cases: a defect case's golden is frozen
+    only when the case is named.
     """
-    chosen, wanted = _chosen_cases(manifest_id, cases)
+    chosen = load_manifest(manifest_id)
     slug = chosen["sample"]
+    gate = chosen["scope"]["cases"]
+    unknown = sorted(set(cases) - set(gate) - set(chosen["scope"]["defects"]))
+    if unknown:
+        raise SystemExit(f"manifest {manifest_id} has no case(s): {unknown}")
     with _pinned(slug):
         freezing.run(
-            slug, wanted, pin(slug), chosen["bindings"]["db"]["options"]
+            slug,
+            cases or list(gate),
+            pin(slug),
+            chosen["bindings"]["db"]["options"],
         )
 
 
@@ -386,6 +490,21 @@ def coverage(manifest_id: int, cases: list[str]) -> None:
     chosen, wanted = _chosen_cases(manifest_id, cases)
     with _pinned(chosen["sample"]) as tree:
         measuring.run(chosen, wanted, tree)
+
+
+def mutation(manifest_id: int, cases: list[str]) -> None:
+    """Measure whether a manifest's cases fail when its slice is wrong.
+
+    Out of band, like `coverage`, whose per-case reports it reads to know
+    which case reaches each line (`src/controls/mutation.py`).
+    """
+    chosen, wanted = _chosen_cases(manifest_id, cases)
+    with _pinned(chosen["sample"]) as tree:
+        print(mutating.run(chosen, wanted, tree))
+
+
+def _mutation_verb(args: argparse.Namespace) -> None:
+    mutation(args.manifest, args.case)
 
 
 def _capture_verb(args: argparse.Namespace) -> None:
@@ -406,16 +525,31 @@ def _task(args: argparse.Namespace) -> None:
 
 
 def _score_verb(args: argparse.Namespace) -> None:
-    score(args.manifest, args.run, args.score_profile, args.logs)
+    score(
+        args.manifest,
+        args.run,
+        args.score_profile,
+        args.logs,
+        args.scorer,
+        args.case,
+    )
+
+
+def _report_verb(args: argparse.Namespace) -> None:
+    target = reporting.report(
+        Path(args.logs), settings.SOLVES, settings.REPORTS, args.sample
+    )
+    print(f"report: {target}")
 
 
 def _manifests(_args: argparse.Namespace) -> None:
     for row in all_manifests():
         cases = len(row["scope"]["cases"])
+        defects = len(row["scope"]["defects"])
         scorers = ",".join(row["scorers"])
         print(
             f"{row['id']:>3}  {row['name']:<24} {row['task_type']:<18} "
-            f"{cases} case(s)"
+            f"{cases} case(s), {defects} defect(s)"
         )
         print(f"     scorers: {scorers}")
 
@@ -451,6 +585,21 @@ def _parser() -> argparse.ArgumentParser:
         help="who judges it: a score_profiles entry of tasks-config.yaml",
     )
     graded.add_argument(
+        "--scorer",
+        action="append",
+        default=[],
+        help=(
+            "grade with this scorer only; repeatable, default is every "
+            "scorer of the manifest. A partial score is labelled in its log"
+        ),
+    )
+    graded.add_argument(
+        "--case",
+        action="append",
+        default=[],
+        help="case id; repeatable, default is every case of the manifest",
+    )
+    graded.add_argument(
         "--logs", default=str(settings.LOGS), help="Inspect log dir"
     )
 
@@ -463,7 +612,10 @@ def _parser() -> argparse.ArgumentParser:
         "--case",
         action="append",
         default=[],
-        help="case id; repeatable, default is every case of the manifest",
+        help=(
+            "case id; repeatable, default is every gate case of the "
+            "manifest; a defect case only when named"
+        ),
     )
 
     measured = verbs.add_parser(
@@ -477,6 +629,31 @@ def _parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         help="case id; repeatable, default is every case of the manifest",
+    )
+
+    mutated = verbs.add_parser(
+        "mutation",
+        help="measure whether the cases fail on a wrong slice (out of band)",
+    )
+    mutated.set_defaults(handler=_mutation_verb)
+    mutated.add_argument("--manifest", type=int, required=True)
+    mutated.add_argument(
+        "--case",
+        action="append",
+        default=[],
+        help="case id; repeatable, default is every case of the manifest",
+    )
+
+    reported = verbs.add_parser(
+        "report",
+        help="CSVs and figures of every solve of one sample",
+    )
+    reported.set_defaults(handler=_report_verb)
+    reported.add_argument(
+        "--sample", required=True, help="a sample slug of samples.json"
+    )
+    reported.add_argument(
+        "--logs", default=str(settings.LOGS), help="Inspect log dir"
     )
 
     listed = verbs.add_parser("manifests", help="list them and their cases")
