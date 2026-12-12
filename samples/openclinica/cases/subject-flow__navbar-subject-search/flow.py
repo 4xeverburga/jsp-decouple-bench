@@ -2,8 +2,8 @@
 
 The navigation bar's Study Subject ID search, from the subject list.
 Sent empty, it lists every subject; with an ID no subject has, it lists
-the subjects again; with an enrolled subject's ID, it opens that
-subject's page.
+the subjects again. A search that finds a subject opens that subject's
+page instead: subject-flow__navbar-subject-search-found.
 
 Single actor: the seeded admin (credentials from the harness-injected
 environment only). The study's rows are set by seed.sql, the rows its own
@@ -140,15 +140,8 @@ def run(page, base_url):
     # --- act: search an ID nobody has --------------------------------------
     dom_missing = _search(page, "SUBJ-NONE-999")
 
-    # --- act: search the enrolled subject ----------------------------------
-    dom_found = _search(page, "SUBJ-SEED-001")
-    assert page.locator("text=PERSON-SEED-001").count() > 0, (
-        "the search must open the subject's page, got %s" % page.url
-    )
-
     return {
         "dom_before": dom_before,
         "dom_empty": dom_empty,
         "dom_missing": dom_missing,
-        "dom_found": dom_found,
     }

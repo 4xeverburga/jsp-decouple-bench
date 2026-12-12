@@ -1,0 +1,118 @@
+{
+  "sample": "openclinica",
+  "case": "subject-flow__save-and-add-next-keeps-previous-person",
+  "sample_commit": "d384474e85cd8a19b889a0c61393a9d97dffe5cd",
+  "captured_at": "2026-12-12T06:42:28+00:00",
+  "seed_sha256": "576d1439e5378992a866b776fe632f7611f85097b149aafd7d71b24bf92d72d0",
+  "db": {
+    "tables": {
+      "subject": {
+        "key_columns": [
+          "subject_id"
+        ],
+        "ignore_columns": [
+          "date_created",
+          "date_of_birth_change",
+          "date_updated",
+          "unique_identifier_md5"
+        ],
+        "inserted": [],
+        "updated": [],
+        "deleted": []
+      },
+      "study_subject": {
+        "key_columns": [
+          "study_subject_id"
+        ],
+        "ignore_columns": [
+          "date_created",
+          "date_updated",
+          "enrollment_date"
+        ],
+        "inserted": [
+          {
+            "study_subject_id": "2",
+            "label": "1",
+            "secondary_label": "",
+            "subject_id": "1",
+            "study_id": "1",
+            "status_id": "1",
+            "owner_id": "1",
+            "update_id": null,
+            "oc_oid": "SS_1",
+            "time_zone": ""
+          }
+        ],
+        "updated": [],
+        "deleted": []
+      },
+      "audit_log_event": {
+        "key_columns": [
+          "audit_id"
+        ],
+        "ignore_columns": [
+          "audit_date"
+        ],
+        "inserted": [
+          {
+            "audit_id": "4",
+            "audit_table": "study_subject",
+            "user_id": "1",
+            "entity_id": "2",
+            "entity_name": null,
+            "reason_for_change": null,
+            "audit_log_event_type_id": "2",
+            "old_value": null,
+            "new_value": null,
+            "event_crf_id": null,
+            "study_event_id": null,
+            "event_crf_version_id": null,
+            "item_data_repeat_key": null
+          }
+        ],
+        "updated": [],
+        "deleted": []
+      },
+      "user_account": {
+        "key_columns": [
+          "user_id"
+        ],
+        "ignore_columns": [
+          "date_created",
+          "date_lastvisit",
+          "date_updated"
+        ],
+        "inserted": [],
+        "updated": [
+          {
+            "key": {
+              "user_id": "1"
+            },
+            "changes": {
+              "passwd_challenge_question": [
+                null,
+                ""
+              ],
+              "passwd_challenge_answer": [
+                null,
+                ""
+              ],
+              "time_zone": [
+                "",
+                null
+              ]
+            }
+          }
+        ],
+        "deleted": []
+      }
+    }
+  },
+  "artifacts": {
+    "form_values": {
+      "uniqueIdentifier": "PERSON-BENCH-001",
+      "gender": "m",
+      "yob": "1990"
+    }
+  }
+}

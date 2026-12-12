@@ -21,8 +21,7 @@
     "artifacts": [
       "dom_before",
       "dom_empty",
-      "dom_missing",
-      "dom_found"
+      "dom_missing"
     ]
   },
   "db": {

@@ -1332,7 +1332,7 @@
   },
   {
     "task_type": "decouple_slice",
-    "version": 7,
+    "version": 8,
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
@@ -1393,6 +1393,7 @@
         "subject-flow__closing-brackets-refused",
         "subject-flow__dob-blank-with-note",
         "subject-flow__navbar-subject-search",
+        "subject-flow__navbar-subject-search-found",
         "subject-flow__list-sort-keeps-show-more",
         "subject-flow__second-tab-after-finish",
         "subject-flow__label-too-long-refused",
@@ -1407,7 +1408,8 @@
         "subject-flow__existing-subject-year-only",
         "subject-flow__existing-subject-birth-date-missing",
         "subject-flow__location-given-other-field-refused",
-        "subject-flow__existing-subjects-two-tabs-confirmed"
+        "subject-flow__existing-subjects-two-tabs-confirmed",
+        "subject-flow__save-and-add-next-keeps-previous-person"
       ],
       "routes": [
         "/",
@@ -1790,6 +1792,12 @@
           {
             "request": "SERVER GET /OpenClinica/ListStudySubjects -> 200",
             "move": "all"
+          }
+        ],
+        "subject-flow__navbar-subject-search-found": [
+          {
+            "request": "SERVER GET /OpenClinica/ListStudySubjects -> 200",
+            "move": "writes"
           }
         ],
         "subject-flow__list-sort-keeps-show-more": [

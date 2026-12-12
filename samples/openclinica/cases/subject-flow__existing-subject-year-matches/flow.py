@@ -4,8 +4,11 @@ A person already enrolled in another study is enrolled here, in a
 study that collects only the year of birth and generates study subject
 IDs, not editable. The year entered matches the stored birth date, so
 the app enrolls the stored subject with no confirmation page, under a
-generated ID; "Save and Add Next Subject" returns an empty form whose ID
-is to be generated again.
+generated ID; "Save and Add Next Subject" returns the form, its ID to be
+generated again. That form keeps the person ID, gender and year just
+entered, a defect pinned on its own by
+subject-flow__save-and-add-next-keeps-previous-person: those three
+fields are cleared here before the page is compared.
 
 Single actor: the seeded admin (credentials from the harness-injected
 environment only). The study's rows are set by seed.sql, the rows its own
@@ -121,6 +124,19 @@ def _listed(page, base_url):
     return _normalize(page.content())
 
 
+def _without_previous_person(html):
+    """The returned form with the three fields the defect fills cleared."""
+    html = re.sub(
+        r'(name="(?:uniqueIdentifier|yob)"[^>]*?value=")[^"]*"', r'\1"', html
+    )
+    return re.sub(
+        r'(<select name="gender".*?</select>)',
+        lambda match: match.group(1).replace(' selected=""', ""),
+        html,
+        flags=re.S,
+    )
+
+
 def run(page, base_url):
     _login(page, base_url)
 
@@ -132,7 +148,7 @@ def run(page, base_url):
 
     # --- assert: enrolled with no confirmation; the form again -------------
     alerts_after = _alerts(page)
-    dom_after = _normalize(page.content())
+    dom_after = _without_previous_person(_normalize(page.content()))
     assert page.locator("input[name=existingSubShown]").count() == 0, (
         "a matching year must not be confirmed"
     )
