@@ -1807,6 +1807,68 @@
             "request": "SERVER GET /OpenClinica/ListStudySubjects -> 200",
             "move": "all"
           }
+        ],
+        "subject-flow__label-too-long-refused": [
+          {
+            "request": "SERVER POST /OpenClinica/AddNewSubject -> 200",
+            "move": "writes"
+          },
+          {
+            "request": "SERVER GET /OpenClinica/ListStudySubjects -> 200",
+            "move": "all"
+          }
+        ],
+        "subject-flow__existing-subject-gender-not-required": [
+          {
+            "request": "SERVER POST /OpenClinica/AddNewSubject -> 200",
+            "move": "writes"
+          },
+          {
+            "request": "SERVER GET /OpenClinica/ListStudySubjects -> 200",
+            "move": "all"
+          }
+        ],
+        "subject-flow__save-and-add-next-with-groups": [
+          {
+            "request": "SERVER POST /OpenClinica/AddNewSubject -> 200",
+            "move": "writes"
+          },
+          {
+            "request": "SERVER GET /OpenClinica/ListStudySubjects -> 200",
+            "move": "all"
+          }
+        ],
+        "subject-flow__opening-brackets-refused": [
+          {
+            "request": "SERVER POST /OpenClinica/AddNewSubject -> 200",
+            "move": "writes"
+          },
+          {
+            "request": "SERVER GET /OpenClinica/ListStudySubjects -> 200",
+            "move": "all"
+          }
+        ],
+        "subject-flow__person-id-blank-twice": [
+          {
+            "request": "SERVER POST /OpenClinica/AddNewSubject -> 200",
+            "move": "writes"
+          },
+          {
+            "request": "SERVER GET /OpenClinica/ListStudySubjects -> 200",
+            "move": "all"
+          }
+        ],
+        "subject-flow__list-filter-by-label": [
+          {
+            "request": "SERVER GET /OpenClinica/ListStudySubjects -> 200",
+            "move": "all"
+          }
+        ],
+        "subject-flow__study-frozen-refused": [
+          {
+            "request": "SERVER GET /OpenClinica/ListStudySubjects -> 200",
+            "move": "all"
+          }
         ]
       },
       "covers": {

@@ -24,8 +24,27 @@ def manifest(manifest_id: int) -> dict:
     """
     for candidate in _seed("manifests.json"):
         if candidate["id"] == manifest_id:
+            _require_trace_scope(candidate)
             return candidate
     raise KeyError(f"no manifest with id {manifest_id}")
+
+
+def _require_trace_scope(chosen: dict) -> None:
+    """Refuse a traced manifest with a case its `scope.trace` omits.
+
+    A pristine tree fails the trace before its scope is read, so a no-op
+    never notices; the first real tree did, half an hour into its score.
+    """
+    if "trace_similarity" not in chosen["scorers"]:
+        return
+    missing = sorted(
+        set(chosen["scope"]["cases"]) - set(chosen["scope"]["trace"])
+    )
+    if missing:
+        raise ValueError(
+            f"manifest {chosen['id']} ({chosen['name']}): scope.trace "
+            f"declares no requests for {', '.join(missing)}"
+        )
 
 
 def manifests() -> list[dict]:
