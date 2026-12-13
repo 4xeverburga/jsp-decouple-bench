@@ -33,7 +33,15 @@ What is done, what is next, and what is parked. Decisions of record live in
    versioned per manifest (`prompts`), `decouple_slice` v2 is the
    JWT-and-configured-address contract, and openclinica has a split
    stack (`split.yaml`, `bindings.stack.topology: split`); subject-flow
-   v9 reads v2 and is graded on it. Remaining:
+   v9 reads v2 and is graded on it.
+   First evidence that an agent follows it (2026-12-13): the no-op is
+   parity green on the split stack (48/48), and one Opus react solve
+   (`31e87d58`, 26 min) passed parity and `trace_similarity` on all 48
+   cases there, with `back` a separate JVM; 4 of 5 defects preserved,
+   `existing-subjects-two-tabs-confirmed` changed (it moved the form's
+   servlet-field state into the session, on purpose). One solve, no
+   grants, `backend_auth` or `boundary` yet, and its trace is not
+   audited: evidence, not a quotable score. Remaining:
    - the work order for the other 13 slice manifests: each moves to
      contract v2 and `split`, with a version bump, once its sample has a
      `split.yaml`. Earlier solves stay as a baseline, not a measure of
