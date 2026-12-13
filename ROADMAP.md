@@ -5,6 +5,51 @@ What is done, what is next, and what is parked. Decisions of record live in
 
 ## Next
 
+0. **A deployable boundary: front and back as separate containers.**
+   This is what a decoupling is for. It was the bench's first gate
+   (`independent_frontend`, 79074e7, then `network_isolation`: `front`
+   shares no network with `db`), and it was retired in 58773bd when the
+   stack left the agent's tree, because no compose was left to read.
+   `trace_similarity` took its place but checks a weaker property: the
+   in-scope SQL runs under an HTTP call to the app itself. Spans do not
+   show `HttpSession`, so a backend that reads the user, the study or
+   the flow's state from the page side's session passes. In a98568d the
+   work order became "inside the same app", with the address "from
+   configuration or the request".
+   Every subject-flow solve read so far, 3 Haiku and 3 Opus, forwards
+   `JSESSIONID`, and the backend resolves the caller from that shared
+   session. Probe on Opus `0808492b`: the same image as `front` and
+   `back` (two Tomcats, one database), with the front's backend URL
+   pointed at `back`. 4 of 4 cases failed: on the first call, the
+   backend answered 401 to the forwarded cookie. With the front calling
+   itself, the same tree passed 2 of 2. A pass today shows a
+   boundary inside one process, not a split.
+   Decided: the modernization standardizes on JWT. After login, the
+   page side forwards the user as a signed token (HS256, key from the
+   sample's `.env`). The backend authenticates every call from the token
+   alone and reads nothing from the page side's session. Its address
+   comes from configuration only. Remaining:
+   - the work order: drop "inside the same app" and "or the request",
+     require the JWT and the configured address, and bump every
+     `decouple_slice` manifest's version. Earlier solves stay as a
+     baseline, not a measure of this goal;
+   - a split scorer: parity on a stack with `front` and `back` from one
+     image, each its own process, one database, the front's backend URL
+     set by the bench. The probe (an override `back` service, and an
+     entrypoint that writes the URL) is the prototype;
+   - grants: `front` and `back` connect as separate database users, and
+     the front's user cannot write the slice's tables. A write left on
+     the page side then fails parity, and a no-op fails, with no judge;
+   - reads (`move: all`): a deterministic span rule by `service.name`,
+     taking the per-request SQL from the base. Run it beside the judge
+     on the kept trees. If they agree, `trace_similarity` leaves the
+     gate and stays a diagnostic;
+   - `oneshot_decoupling` only: the front with no route to the
+     database at all. A slice cannot have that, because login and the
+     unmigrated pages still read it (strangler fig);
+   - AGENTS.md: a self-call through the `Host` header stops being a
+     fair design once the address must come from configuration.
+
 1. **More solves per model and task, so the report can be trusted.**
    `main.py report` draws pass rates, cost distributions and pairwise
    cost matrices per sample and per task, but today a model has one or

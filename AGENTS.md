@@ -228,8 +228,10 @@ a capture can share a host:
 - inside a scoring stack the app listens on that same port number: compose
   maps `${APP_HTTP_PORT}:${APP_HTTP_PORT}` and the entrypoint writes it
   into the server's connector. A self-call to the address the browser used
-  (the `Host` header, `getServerPort()`) is a fair design that works behind
-  a real proxy; with 8080 inside and a free port outside it hit a port
+  (the `Host` header, `getServerPort()`) is a fair design under today's
+  work order ("from configuration or the request"). Once the backend must
+  run as its own deployment, it no longer is (`ROADMAP.md`, item 0);
+  with 8080 inside and a free port outside it hit a port
   nothing listened on, and failed only when graded. It cannot be caught in
   the solve sandbox instead (a `proxyPort` there was tried and dropped):
   the agent tests from inside the container, where every address it uses
@@ -301,3 +303,8 @@ places together.
 - read the trace: what the agent actually read, and whether any path left its
   checkout. A run that found the goldens is not a score, it is a leak.
 - a scorer that returns `error` did not measure. Never average it with a pass.
+- a pass is a boundary inside one app, not front and back deployable
+  apart. Every subject-flow solve read so far forwards the session cookie,
+  and the one probed apart (`0808492b`) got a 401 from its backend. Do not
+  quote a pass as separable
+  until the split scorer exists (`ROADMAP.md`, item 0).

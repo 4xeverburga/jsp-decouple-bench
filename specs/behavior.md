@@ -239,8 +239,17 @@ No spans, no `trace.json`, or no parseable verdict raises: the case was
 not measured. The judge's prompt is `src/harness/scorers/judge.md`; it
 is the bench's and never reaches the agent.
 
-`network_isolation` and `topology` are retired. The scoring stack is a single
-`front` service with no network contract to grade.
+What it does not measure: whether the backend could run in another
+process. Spans carry SQL and HTTP, not `HttpSession`, so a backend that
+takes the caller or the flow's state from the page side's session
+passes every criterion. A pass is a boundary inside one app.
+
+`network_isolation` (`front` shares no network with `db`) and `topology`
+were retired in 58773bd. They read the agent's compose, and the bench
+now owns the stack. The scoring stack is a single `front` service with no
+network contract to grade. Their property, front and back deployable
+apart, is still the goal. Its dynamic replacement, a split stack with a
+JWT between the two, is ROADMAP item 0.
 
 ## 4. Isolation — the agent must not know
 
@@ -268,4 +277,7 @@ installed here".
 - on a no-op run `functional_parity` must be green; if it is red the source or
   the environment is wrong;
 - read the agent's trace for anything that left its checkout
-  (`audit-agent-trace`): a run that found the goldens is a leak, not a score.
+  (`audit-agent-trace`): a run that found the goldens is a leak, not a score;
+- a pass says the work moved behind an HTTP call inside one app, not that
+  front and back can be deployed apart. Until the split scorer exists
+  (ROADMAP item 0), do not quote a pass as separable.
