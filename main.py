@@ -103,6 +103,7 @@ async def capture_solution(state: TaskState) -> None:
             # A manifest's prompt is versioned, so a tree from one version
             # cannot be compared with another: say which one produced it.
             "manifest_version": state.metadata["manifest_version"],
+            "prompts": state.metadata["prompts"],
             # How the solve ended and what it was allowed, kept here
             # because the eval log can be moved or lost and the tree
             # alone cannot tell a finished agent from one cut off.
@@ -228,6 +229,7 @@ def _manifest_task(
         "task_type": chosen["task_type"],
         "sample": chosen["sample"],
         "version": chosen["version"],
+        "prompts": chosen["prompts"],
     }
     # Two budgets, because they bound different things. A solve is the
     # agent's own working time; a score is stack builds and case replays,
@@ -267,12 +269,15 @@ def _manifest_task(
         # in its own metadata, so it cannot be read as the whole grade.
         metadata["scorers"] = scorers
         metadata["cases"] = cases
+        metadata["topology"] = chosen["bindings"]["stack"]["topology"]
         return Task(
             dataset=samples.for_scoring(manifest_id, cases),
             # The case is played once, here; every scorer judges that run.
             solver=[
                 replayed_case(
-                    chosen["sample"], chosen["bindings"]["db"]["options"]
+                    chosen["sample"],
+                    chosen["bindings"]["db"]["options"],
+                    chosen["bindings"]["stack"]["topology"],
                 )
             ],
             scorer=_scorers(chosen, profile, scorers),

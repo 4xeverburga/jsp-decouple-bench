@@ -2,11 +2,16 @@
   {
     "task_type": "decouple_slice",
     "version": 9,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -171,11 +176,16 @@
   {
     "task_type": "decouple_slice",
     "version": 7,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -312,11 +322,16 @@
   {
     "task_type": "decouple_slice",
     "version": 7,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -494,11 +509,16 @@
   {
     "task_type": "decouple_slice",
     "version": 5,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -575,11 +595,16 @@
   {
     "task_type": "decouple_slice",
     "version": 6,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -667,11 +692,16 @@
   {
     "task_type": "decouple_slice",
     "version": 6,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -769,11 +799,16 @@
   {
     "task_type": "decouple_slice",
     "version": 5,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -867,11 +902,16 @@
   {
     "task_type": "decouple_slice",
     "version": 4,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -944,11 +984,16 @@
   {
     "task_type": "decouple_slice",
     "version": 4,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -1019,11 +1064,16 @@
   {
     "task_type": "decouple_slice",
     "version": 6,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -1122,11 +1172,16 @@
   {
     "task_type": "decouple_slice",
     "version": 5,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -1241,11 +1296,16 @@
   {
     "task_type": "decouple_slice",
     "version": 5,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -1332,12 +1392,17 @@
   },
   {
     "task_type": "decouple_slice",
-    "version": 8,
+    "version": 9,
+    "prompts": {
+      "task_type": 2,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "split"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -1940,11 +2005,16 @@
   {
     "task_type": "oneshot_decoupling",
     "version": 4,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 240,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -1991,11 +2061,16 @@
   {
     "task_type": "dummy_file",
     "version": 2,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -2028,11 +2103,16 @@
   {
     "task_type": "dummy_file",
     "version": 2,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -2065,11 +2145,16 @@
   {
     "task_type": "agent_probe",
     "version": 2,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -2102,11 +2187,16 @@
   {
     "task_type": "oneshot_decoupling",
     "version": 2,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 240,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -2171,11 +2261,16 @@
   {
     "task_type": "oneshot_decoupling",
     "version": 2,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 240,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -2213,11 +2308,16 @@
   {
     "task_type": "dummy_file",
     "version": 1,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -2250,11 +2350,16 @@
   {
     "task_type": "dummy_file",
     "version": 1,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -2303,11 +2408,16 @@
   {
     "task_type": "dummy_file",
     "version": 1,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"
@@ -2359,11 +2469,16 @@
   {
     "task_type": "decouple_slice",
     "version": 1,
+    "prompts": {
+      "task_type": 1,
+      "ask": 1
+    },
     "solve_time_limit_minutes": 120,
     "score_time_limit_minutes": 60,
     "bindings": {
       "stack": {
-        "adapter": "compose@1"
+        "adapter": "compose@1",
+        "topology": "single"
       },
       "browser": {
         "adapter": "playwright@1"

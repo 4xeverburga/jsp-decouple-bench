@@ -205,9 +205,10 @@ and a JaCoCo run is extra confirmation, not a gate.
 
 Edit `seeds/manifests.json` directly — seeds are the source of truth
 there is no database to sync:
-the row carries no prompt; the ask goes in
-`seeds/prompts/manifests/<name>.md`, named after the row's `name`, and
-the loader refuses a manifest whose file is missing.
+the row carries no prompt text, only which version of each half it
+reads (`prompts`); the ask goes in `seeds/prompts/manifests/<name>/v1.md`,
+named after the row's `name`, and the loader refuses a manifest whose
+file is missing.
 
 ```json
 {
@@ -215,6 +216,7 @@ the loader refuses a manifest whose file is missing.
   "sample": "mamute",
   "name": "vote-flow",
   "task_type": "decouple_slice",
+  "prompts": {"task_type": 1, "ask": 1},
   "solve_time_limit_minutes": 60,
   "score_time_limit_minutes": 60,
   "scope": {

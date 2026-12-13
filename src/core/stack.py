@@ -8,6 +8,14 @@ anywhere a `docker` CLI reaches a daemon.
 
 One stack per case: the goldens were captured on a pristine database.
 
+A stack has one of two shapes (`TOPOLOGIES`). `single` is the sample's
+compose as it is: one app process, which serves the pages and anything
+they call. `split` layers `split.yaml` over it: the same image runs twice,
+as `front` (published, what the browser drives) and `back` (published
+nowhere, reached only from `front` at the address the bench sets). Two
+processes share the database and nothing else, so a page side that
+needs its own memory or session on the other side of the call fails.
+
 Stacks of the same sample can run side by side. Each is its own compose
 project and publishes on a free host port it picks itself, so the URL a
 case is played against belongs to the stack (`Stack.base_url`), not to the
@@ -34,13 +42,16 @@ from urllib.parse import urlsplit, urlunsplit
 
 import settings
 
-from .compose import sample_env, scoring_compose
+from .compose import sample_env, scoring_compose, split_compose
 from .seeds import sample
 
 # What `docker compose up` prints when the host port went to someone else
 # between the pick and the bind.
 PORT_TAKEN = re.compile(r"port is already allocated|address already in use")
 STREAM_TAIL_LINES = 40
+# How many of the host's stack slots each shape holds: one per app JVM, so
+# `STACK_MAX_LIVE` stays a count of JVMs, the thing that overloads a host.
+TOPOLOGIES = {"single": 1, "split": 2}
 
 
 def _say(line: str) -> None:
@@ -79,14 +90,26 @@ def _at_port(url: str, port: int) -> str:
     return urlunsplit(parts._replace(netloc=f"{parts.hostname}:{port}"))
 
 
+def _layers(slug: str, topology: str) -> tuple[Path, ...]:
+    """The compose files a shape layers over the sample's own."""
+    if topology not in TOPOLOGIES:
+        raise ValueError(
+            f"unknown stack topology {topology!r}; one of {list(TOPOLOGIES)}"
+        )
+    return (split_compose(slug),) if topology == "split" else ()
+
+
 class Stack:
-    def __init__(self, slug: str, overrides: tuple[Path, ...]) -> None:
+    def __init__(
+        self, slug: str, topology: str, overrides: tuple[Path, ...]
+    ) -> None:
         prefix = settings.STACK_PROJECT_PREFIX
         self.project = f"{prefix}{slug}-{uuid.uuid4().hex[:8]}"
         self._compose = scoring_compose(slug)
-        # Compose files layered over the sample's own, in order. Scoring
-        # and capture pass none; only out-of-band measurements add one.
-        self._overrides = overrides
+        # Compose files layered over the sample's own, in order: the
+        # shape's first, then the caller's. Scoring and capture pass no
+        # overrides; only out-of-band measurements add one.
+        self._overrides = (*_layers(slug, topology), *overrides)
         self._target = sample(slug)["target_url"]
         self._env = {
             **os.environ,
@@ -342,14 +365,17 @@ class Stack:
         )
 
 
-def _try_slot() -> IO | None:
-    """One of the host's stack slots, held until closed; None if all taken.
+def _try_slots(count: int) -> list[IO] | None:
+    """``count`` of the host's stack slots, held until closed; or None.
 
     A slot is an exclusive `flock` on its own file, so it is shared by
     every bench process on the host and freed by the kernel when the
-    process that held it dies, whatever killed it.
+    process that held it dies, whatever killed it. All or none: a split
+    stack that kept one slot while it waited for a second could wait
+    forever on another that did the same.
     """
     settings.LOCKS.mkdir(parents=True, exist_ok=True)
+    held: list[IO] = []
     for index in range(settings.STACK_MAX_LIVE):
         handle = open(settings.LOCKS / f"stack-{index}.lock", "w")
         try:
@@ -357,21 +383,30 @@ def _try_slot() -> IO | None:
         except BlockingIOError:
             handle.close()
             continue
-        return handle
+        held.append(handle)
+        if len(held) == count:
+            return held
+    for handle in held:
+        handle.close()
     return None
 
 
-async def _slot() -> IO:
-    """Wait for a free stack slot, polling, so a time limit can cancel it."""
+async def _slots(count: int) -> list[IO]:
+    """Wait for free stack slots, polling, so a time limit can cancel it."""
+    if count > settings.STACK_MAX_LIVE:
+        raise RuntimeError(
+            f"a stack needs {count} slots and STACK_MAX_LIVE is "
+            f"{settings.STACK_MAX_LIVE}"
+        )
     reported = False
     while True:
-        handle = _try_slot()
-        if handle is not None:
-            return handle
+        held = _try_slots(count)
+        if held is not None:
+            return held
         if not reported:
             _say(
-                f"all {settings.STACK_MAX_LIVE} stack slots are taken; "
-                f"waiting for one"
+                f"fewer than {count} of {settings.STACK_MAX_LIVE} stack "
+                f"slots are free; waiting"
             )
             reported = True
         await asyncio.sleep(settings.STACK_POLL_INTERVAL_S)
@@ -410,15 +445,16 @@ def _await_build() -> IO:
 
 
 @asynccontextmanager
-async def running(slug: str, overrides: tuple[Path, ...]):
+async def running(slug: str, topology: str, overrides: tuple[Path, ...]):
     """The case's stack, built from the tree under test, removed after."""
-    slot = await _slot()
+    stack = Stack(slug, topology, overrides)
+    held = await _slots(TOPOLOGIES[topology])
     try:
-        stack = Stack(slug, overrides)
         try:
             await asyncio.to_thread(stack.up)
             yield stack
         finally:
             stack.down()
     finally:
-        slot.close()
+        for slot in held:
+            slot.close()

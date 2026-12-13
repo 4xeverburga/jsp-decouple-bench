@@ -28,15 +28,16 @@ What is done, what is next, and what is parked. Decisions of record live in
    page side forwards the user as a signed token (HS256, key from the
    sample's `.env`). The backend authenticates every call from the token
    alone and reads nothing from the page side's session. Its address
-   comes from configuration only. Remaining:
-   - the work order: drop "inside the same app" and "or the request",
-     require the JWT and the configured address, and bump every
-     `decouple_slice` manifest's version. Earlier solves stay as a
-     baseline, not a measure of this goal;
-   - a split scorer: parity on a stack with `front` and `back` from one
-     image, each its own process, one database, the front's backend URL
-     set by the bench. The probe (an override `back` service, and an
-     entrypoint that writes the URL) is the prototype;
+   comes from configuration only. The design is
+   `specs/split-deployment.md` (in progress). Done: prompts are
+   versioned per manifest (`prompts`), `decouple_slice` v2 is the
+   JWT-and-configured-address contract, and openclinica has a split
+   stack (`split.yaml`, `bindings.stack.topology: split`); subject-flow
+   v9 reads v2 and is graded on it. Remaining:
+   - the work order for the other 13 slice manifests: each moves to
+     contract v2 and `split`, with a version bump, once its sample has a
+     `split.yaml`. Earlier solves stay as a baseline, not a measure of
+     this goal;
    - grants: `front` and `back` connect as separate database users, and
      the front's user cannot write the slice's tables. A write left on
      the page side then fails parity, and a no-op fails, with no judge;

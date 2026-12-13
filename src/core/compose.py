@@ -24,6 +24,14 @@ def scoring_compose(slug: str) -> Path:
     return compose
 
 
+def split_compose(slug: str) -> Path:
+    """The layer that splits the app into `front` and `back` processes."""
+    compose = sample_env(slug) / "split.yaml"
+    if not compose.is_file():
+        raise FileNotFoundError(f"no split stack for {slug!r}: {compose}")
+    return compose
+
+
 def solve_compose(slug: str) -> Path:
     """The workspace a sample is solved in: its own folder, never shared."""
     if not sample_record(slug).get("solve"):

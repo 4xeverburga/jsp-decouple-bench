@@ -66,28 +66,34 @@ def pin(slug: str) -> str:
     raise KeyError(slug)
 
 
-def _prompt(kind: str, name: str) -> str:
-    """A prompt from `seeds/prompts/<kind>/<name>.md`.
+def _prompt(kind: str, name: str, version: int) -> str:
+    """A prompt from `seeds/prompts/<kind>/<name>/v<version>.md`.
 
     Prompts are prose read by people as often as by the agent, so they
     live as Markdown files named after their seed row, not as escaped
     strings inside the JSON. A missing file is an error, never an empty
-    prompt.
+    prompt, and never the version before it.
     """
-    return (settings.SEEDS / "prompts" / kind / f"{name}.md").read_text()
+    path = settings.SEEDS / "prompts" / kind / name / f"v{version}.md"
+    return path.read_text()
 
 
 def work_order(chosen: dict) -> str:
     """What the agent reads: the task type's contract, then the ask.
 
-    `seeds/prompts/task_types/<task_type>.md` and
-    `seeds/prompts/manifests/<name>.md`, joined; no routes, no case names.
+    The manifest's `prompts` names a version of each:
+    `seeds/prompts/task_types/<task_type>/v<task_type>.md` and
+    `seeds/prompts/manifests/<name>/v<ask>.md`, joined; no routes, no
+    case names. A contract changes for every manifest that moves to it,
+    so it is versioned apart from the asks it is joined with.
     """
     kind = task_type(chosen["task_type"])
-    ask = _prompt("manifests", chosen["name"])
+    versions = chosen["prompts"]
+    ask = _prompt("manifests", chosen["name"], versions["ask"])
     solve = sample(chosen["sample"]).get("solve", {})
+    contract = _prompt("task_types", kind["name"], versions["task_type"])
     try:
-        base = _prompt("task_types", kind["name"]).format(**solve)
+        base = contract.format(**solve)
     except KeyError as missing:
         raise ValueError(
             f"sample {chosen['sample']!r} has no solve {missing.args[0]!r}"

@@ -42,7 +42,7 @@ async def one(slug: str, case: str, commit: str, target: db.Target) -> Path:
     declared = contract(slug, case)["db"]["tables"]
     tables = {spec["name"]: spec for spec in declared}
     _say(f"{case}: starting a stack")
-    seen = await observe(slug, case, tables, target)
+    seen = await observe(slug, case, tables, target, "single")
     if seen.failure is not None:
         raise RuntimeError(
             f"{case}: the flow failed on the pin, so there is no golden to "

@@ -10,7 +10,7 @@ this file is not for you.
 |---|---|
 | the code under test, its pin and stack entrypoint | `seeds/samples.json` |
 | the graded cases, the defect cases beside them, and the run's budget | `seeds/manifests.json` |
-| the work order: task-type contracts and each manifest's ask | `seeds/prompts/{task_types,manifests}/<name>.md` |
+| the work order: task-type contracts and each manifest's ask | `seeds/prompts/{task_types,manifests}/<name>/v<N>.md` |
 | every parameter: timeouts, viewport, locale, models, paths | `settings.py` |
 | the values of those parameters | `bench.env` (untracked, from `bench.env.example`) |
 | the bench's own logic: stacks, plays, goldens, deltas, spans | `src/core/` |
@@ -36,6 +36,18 @@ sample is graded by tasks of very different length, and not `bench.env`,
 because a run either fits the manifest it was asked for or is not a measurement.
 `main.py` hands each to its own phase as Inspect's `time_limit`; exceeding it
 ends the sample, it does not fail it.
+
+A manifest also names its work order and its stack. `prompts` gives the
+version of each half, `{"task_type": N, "ask": M}`: the contract
+`seeds/prompts/task_types/<task_type>/vN.md` and the ask
+`seeds/prompts/manifests/<name>/vM.md`. A contract is shared by many
+manifests, so a new one is a new file, and each manifest that moves to it
+bumps its own `version`. Nothing falls back to an older file.
+`bindings.stack.topology` is `single` (one app process, the sample's
+`compose.yaml`) or `split` (`split.yaml` layered over it: the same image
+as `front` and `back`, two JVMs, one database, `front` given `back`'s
+address and the JWT key). A split stack holds two `STACK_MAX_LIVE` slots.
+Goldens, coverage and mutation are always measured on `single`.
 
 Inspect owns the agent's sandbox, the run lifecycle and the logs. Scoring has
 no sandbox: the scorer starts each case's stack itself, from the host. The

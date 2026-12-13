@@ -1,0 +1,33 @@
+# OpenClinica — the split stack, layered over compose.yaml
+# (`stack.TOPOLOGIES`).
+#
+# The same image runs twice. `back` is a second Tomcat with its own JVM and
+# sessions, published nowhere: only `front` reaches it, at BACKEND_BASE_URL.
+# Both sign and verify with BACKEND_JWT_SECRET. The tree reads the two
+# variables itself; the entrypoint writes neither.
+#
+# `back` boots first: Liquibase builds the schema on the first boot, and two
+# of them on an empty database race on its lock table. `front` then finds
+# the changelog applied, and `bootstrap` still waits on `front`.
+services:
+  back:
+    extends:
+      file: compose.yaml
+      service: front
+    # Its build is front's, layer for layer, so the cache answers it.
+    ports: !reset []
+    environment:
+      APP_HTTP_PORT: ${BACK_HTTP_PORT:?set .env (cp from .env.example)}
+      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:?set .env (cp from .env.example)}-back
+      BACKEND_JWT_SECRET: ${BACKEND_JWT_SECRET:?set .env (cp from .env.example)}
+    healthcheck:
+      test:
+        ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:${BACK_HTTP_PORT}/OpenClinica/"]
+
+  front:
+    depends_on:
+      back:
+        condition: service_healthy
+    environment:
+      BACKEND_BASE_URL: http://back:${BACK_HTTP_PORT}/OpenClinica
+      BACKEND_JWT_SECRET: ${BACKEND_JWT_SECRET:?set .env (cp from .env.example)}

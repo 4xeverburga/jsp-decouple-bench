@@ -39,6 +39,8 @@ def _metadata(chosen: dict, commit: str) -> dict:
         # ask is versioned: a solve's cleanup only ever sees sample
         # metadata, so the version has to travel here to be recorded.
         "manifest_version": chosen["version"],
+        # Which contract and which ask it was joined from (`work_order`).
+        "prompts": chosen["prompts"],
     }
 
 

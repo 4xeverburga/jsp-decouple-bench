@@ -15,13 +15,14 @@ jsp-decouple-bench/
 ├── ROADMAP.md               # direction
 ├── specs/                   # modules.md, behavior.md
 ├── seeds/                   # samples.json, task_types.json, manifests.json
-│   └── prompts/             # task_types/<name>.md, manifests/<name>.md
+│   └── prompts/             # task_types/<name>/v<N>.md, manifests/<name>/v<N>.md
 ├── samples/<slug>/          # one folder per sample; there will be many
 │   ├── cases/<case>/        # the answer key: case.json, flow.py, expect.json
 │   ├── coverage/            # what the controls measured of its cases
 │   ├── mutation/            # which of its slices' mutants the cases kill
 │   └── env/                 # compose.yaml, Containerfile (+ .dockerignore),
-│                            # .env, solve.yaml, otel-collector.yaml
+│                            # .env, solve.yaml, otel-collector.yaml,
+│                            # split.yaml (the `split` topology's layer)
 ├── out/                     # gitignored; ALL output
 │   ├── solves/<run_id>/     # record.json, diff.patch, agent/
 │   ├── evals/               # Inspect logs

@@ -1,4 +1,6 @@
-# Mutation — subject-flow v8, PIT 1.30.2
+# Mutation — subject-flow v9, PIT 1.30.2
+
+Measured on v8. v9 changed the work order (`decouple_slice` v2) and the stack (`split`), not the cases or their goldens, so this measurement carries over.
 
 **111/150 killed (74%)** (a fixed sample of 150 of 1072); 0 non-viable, not counted.
 

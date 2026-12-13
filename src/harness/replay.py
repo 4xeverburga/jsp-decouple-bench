@@ -36,11 +36,12 @@ from .scorers.observation import STORE_KEY, unbuilt
 
 
 @solver
-def replayed_case(slug: str, options: dict) -> Solver:
+def replayed_case(slug: str, options: dict, topology: str) -> Solver:
     """Play the sample's case once on the tree under test, on its own stack.
 
     `options` is the manifest's `bindings.db.options`, as data, so the
-    run's log records which database the rows were read from.
+    run's log records which database the rows were read from; `topology`
+    its `bindings.stack.topology`, the shape of the stack it is played on.
     """
     target = db.Target.from_options(options)
 
@@ -55,7 +56,7 @@ def replayed_case(slug: str, options: dict) -> Solver:
             )
         specs = frozen["db"]["tables"]
         try:
-            seen = await observe(slug, case, specs, target)
+            seen = await observe(slug, case, specs, target, topology)
         except BuildError as error:
             state.store.set(STORE_KEY, unbuilt(case, str(error)))
             return state

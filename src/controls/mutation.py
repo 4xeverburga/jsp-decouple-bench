@@ -101,7 +101,7 @@ def tools() -> Path:
 def _base(slug: str, tree: Path) -> tuple[str, str]:
     """Build the pristine image once; return its local tag and service."""
     service, _key, _value = jvm_hook(slug)
-    stack = Stack(slug, ())
+    stack = Stack(slug, "single", ())
     stack.build()
     built = f"{stack.project}-{service}"
     digest = hashlib.sha256(str(tree).encode()).hexdigest()[:12]
@@ -264,7 +264,7 @@ async def _play(
     """One case on a fresh stack running the mutant: what parity sees."""
     specs = golden(slug, case)["db"]["tables"]
     failure = artifacts = shot = None
-    async with running(slug, (override,)) as stack:
+    async with running(slug, "single", (override,)) as stack:
         await arrange(stack, slug, case, target)
         before = await db.snapshot(stack, target, list(specs))
         try:

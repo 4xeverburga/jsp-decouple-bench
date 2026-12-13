@@ -147,7 +147,7 @@ async def one(
     layer = out / f"{case}.compose.yaml"
     service = override(slug, includes, home, layer)
     _say(f"{case}: starting a stack with the coverage agent")
-    async with running(slug, (layer,)) as stack:
+    async with running(slug, "single", (layer,)) as stack:
         await arrange(stack, slug, case, target)
         _artifacts, shot = await asyncio.to_thread(
             drive, slug, case, stack.base_url

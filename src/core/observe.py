@@ -75,9 +75,17 @@ async def arrange(
 
 
 async def observe(
-    slug: str, case: str, specs: dict[str, dict], target: db.Target
+    slug: str,
+    case: str,
+    specs: dict[str, dict],
+    target: db.Target,
+    topology: str,
 ) -> Observation:
     """Play `case` once on a fresh stack; snapshot `specs`' tables around it.
+
+    `topology` is the stack's shape (`stack.TOPOLOGIES`): a golden is
+    frozen on `single`, and a tree is graded on the one its manifest
+    names.
 
     `specs` maps each table to its `key_columns` and `ignore_columns`. A
     flow that asserts is recorded, not raised: the rows are read either
@@ -87,7 +95,7 @@ async def observe(
     failure = None
     artifacts = None
     shot = None
-    async with running(slug, ()) as stack:
+    async with running(slug, topology, ()) as stack:
         await arrange(stack, slug, case, target)
         before = await db.snapshot(stack, target, list(specs))
         try:
